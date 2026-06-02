@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Jeopardy - Grade 6 Math Modules</title>
+    <style>
+        /* --- VISUAL STYLE & COLOR SYSTEM --- */
+        :root {
+            --bg-base: #0B0E14;
+            --bg-panel: rgba(22, 27, 38, 0.88);
+            --bg-glass: rgba(18, 23, 33, 0.78);
+            --text-main: #E2E8F0;
+            --text-muted: #94A3B8;
+            --neon-accent: #5ED7E8;
+            --neon-alert: #EF476F;
+            --neon-success: #39D98A;
+            --neon-gold: #F5C542;
+            --radius-lg: 24px;
+            --radius-pill: 50px;
+            --font-main: 'Segoe UI', system-ui, sans-serif;
+            --transition-fast: 0.1s ease-out;
+            --transition-smooth: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; font-family: var(--font-main); }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            overflow: hidden; 
+            width: 100vw; height: 100vh;
+            display: flex; flex-direction: column;
+        }
+
+        .bg-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; pointer-events: none;
+            background: radial-gradient(circle at 20% 50%, rgba(0, 240, 255, 0.03), transparent 50%),
+                        radial-gradient(circle at 80% 30%, rgba(138, 43, 226, 0.03), transparent 50%);
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            padding: 4vh 20px; overflow-y: auto; overflow-x: hidden;
+            opacity: 0; transform: translateY(15px);
+            visibility: hidden; pointer-events: none; z-index: 1;
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), visibility 0s var(--transition-smooth);
+        }
+        .screen.active {
+            opacity: 1; transform: translateY(0);
+            visibility: visible; pointer-events: auto; z-index: 10;
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), visibility 0s 0s;
+        }
+
+        h1 { font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 900; letter-spacing: 4px; text-transform: uppercase; text-shadow: 0 0 10px rgba(0, 240, 255, 0.3); margin-bottom: 5px; text-align: center; }
+        .subtitle { font-size: 1.5rem; color: var(--neon-gold); letter-spacing: 2px; margin-bottom: 30px; text-transform: uppercase; font-weight: bold; }
+        h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 700; color: var(--neon-accent); margin-bottom: 20px; text-align: center; }
+        
+        button {
+            background: var(--bg-panel); color: var(--text-main);
+            border: 2px solid var(--text-muted); border-radius: var(--radius-pill);
+            padding: 12px 30px; font-size: 1.1rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;
+            cursor: pointer; position: relative;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+        }
+        button:hover { border-color: var(--neon-accent); transform: scale(1.03) translateY(-2px); color: white; }
+        button:active { transform: scale(0.97); }
+        
+        button.primary { font-size: 1.5rem; padding: 15px 50px; border-color: var(--neon-accent); color: var(--neon-accent); }
+        button.primary:hover { background: rgba(0, 240, 255, 0.1); }
+        button.danger { border-color: var(--neon-alert); color: #fff; }
+        button.danger:hover { background: rgba(255, 0, 60, 0.2); }
+        button.success { border-color: var(--neon-success); color: #fff; }
+        button.success:hover { background: rgba(0, 255, 102, 0.2); }
+        button.gold { border-color: var(--neon-gold); color: var(--neon-gold); margin-top: 20px; border-width: 3px; }
+        button.gold:hover { background: rgba(255, 215, 0, 0.1); color: #fff; box-shadow: 0 0 20px rgba(255,215,0,0.4); }
+
+        .btn-list { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 600px; margin: 0 auto; }
+
+        .glass-panel {
+            background: var(--bg-glass); border: 1px solid rgba(255,255,255,0.05);
+            border-radius: var(--radius-lg); padding: 30px; 
+            display: flex; flex-direction: column; gap: 15px;
+            width: 100%; max-width: 800px; margin: 0 auto;
+        }
+
+        #order-display { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; font-size: 1.5rem; text-align: center; max-height: 40vh; overflow-y: auto; padding: 20px; }
+
+        /* --- SCOREBOARD --- */
+        .scoreboard { display: flex; gap: 10px; justify-content: center; width: 100%; margin-top: 10px; flex-wrap: wrap; }
+        .team-card {
+            background: var(--bg-panel); border-radius: 16px; padding: 10px 15px;
+            display: flex; flex-direction: column; align-items: center; min-width: 130px;
+            border-bottom: 4px solid var(--team-color, #fff);
+            opacity: 0.5; transform: scale(0.95); transition: opacity var(--transition-smooth);
+        }
+        .team-card.active { opacity: 1; transform: scale(1.05); border: 2px solid var(--team-color); box-shadow: 0 5px 15px -5px var(--team-color); }
+        .team-name { font-size: 1rem; font-weight: bold; color: var(--text-muted); }
+        .team-card.active .team-name { color: #fff; }
+        .team-score { font-size: 1.8rem; font-weight: 900; color: #fff; font-family: monospace; }
+
+        /* --- GAME BOARD --- */
+        .board-container { width: 95%; max-width: 1400px; height: 70vh; display: flex; flex-direction: column; gap: 10px; margin: 0 auto; }
+        .board-header { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+        .cat-title {
+            background: var(--bg-glass); border-top: 3px solid var(--neon-accent);
+            border-radius: 8px; padding: 10px 5px; text-align: center; font-weight: bold; 
+            font-size: clamp(0.8rem, 1.2vw, 1.1rem); display: flex; align-items: center; justify-content: center;
+        }
+        .board-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 10px; flex-grow: 1; }
+        .tile {
+            background: #151A22; border: 1px solid rgba(0, 240, 255, 0.2); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: clamp(1.5rem, 3vw, 2.5rem); font-weight: 900; color: var(--neon-accent); 
+            cursor: pointer; transition: transform 0.1s, border-color 0.1s;
+        }
+        .tile:hover { transform: translate3d(0, -5px, 0) scale(1.02); border-color: var(--neon-accent); color: #fff; z-index: 10; }
+        .tile.used { opacity: 0.1; pointer-events: none; transform: scale(0.98); }
+
+        #screen-question { background: rgba(5,8,12,0.98); z-index: 100; justify-content: center;}
+        .q-focus-panel {
+            width: 90%; max-width: 1000px; padding: 40px; text-align: center;
+            background: #11151D; border: 2px solid var(--team-color, var(--neon-accent)); border-radius: var(--radius-lg);
+            transform: scale(0.9); opacity: 0; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s;
+        }
+        .q-focus-panel.open { transform: scale(1); opacity: 1; }
+        .q-meta { font-size: 1.2rem; color: var(--text-muted); margin-bottom: 15px; letter-spacing: 2px; text-transform: uppercase; }
+        .q-text { font-size: clamp(1.8rem, 3.5vw, 3rem); font-weight: 700; line-height: 1.3; margin-bottom: 30px; }
+        
+        .timer-container { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin: 20px 0; }
+        .timer-bar { height: 100%; width: 100%; background: var(--neon-success); transition: width 1s linear, background 0.3s; }
+        .timer-text { font-family: monospace; font-size: 2.5rem; font-weight: 900; }
+
+        /* --- HUD --- */
+        .hud {
+            position: fixed; bottom: 15px; right: 15px; background: var(--bg-glass);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-pill); padding: 8px 15px;
+            display: flex; gap: 10px; z-index: 500; align-items: center; opacity: 0.3; transition: opacity 0.2s;
+        }
+        .hud:hover { opacity: 1; }
+        .hud span { font-size: 0.8rem; color: var(--neon-alert); font-weight: bold; margin-right: 10px;}
+        .hud button { padding: 6px 12px; font-size: 0.8rem; border-radius: var(--radius-pill); }
+        .hud-adjust { border-color: var(--neon-gold); color: var(--neon-gold); }
+        .hud-adjust:hover { background: rgba(255,215,0,0.1); }
+
+        /* --- MODALS --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); 
+            display: flex; align-items: center; justify-content: center; z-index: 1000;
+            opacity: 0; pointer-events: none; transition: opacity var(--transition-smooth);
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-content {
+            background: var(--bg-panel); border: 1px solid var(--text-muted); border-radius: var(--radius-lg);
+            padding: 30px; text-align: center; transform: translateY(20px); transition: transform var(--transition-smooth);
+            width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+
+        input[type="text"], input[type="number"] {
+            background: rgba(0,0,0,0.5); color: #fff; border: 1px solid var(--text-muted);
+            padding: 10px 15px; border-radius: var(--radius-pill); font-size: 1.1rem; outline: none; width: 100%;
+        }
+        input:focus { border-color: var(--neon-accent); }
+
+        /* --- LEADERBOARD --- */
+        .rank-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0,0,0,0.4); padding: 15px 20px; border-radius: 12px;
+            margin-bottom: 12px; border-left: 5px solid var(--team-color); transition: transform 0.2s;
+        }
+        .rank-row:hover { transform: translateX(10px); background: rgba(0,0,0,0.6); }
+        .rank-1 { background: rgba(255, 215, 0, 0.15); border-left-color: var(--neon-gold); border: 2px solid var(--neon-gold); transform: scale(1.05); padding: 20px; }
+        .rank-1:hover { transform: scale(1.05) translateX(10px); }
+        .rank-name { font-size: 1.5rem; font-weight: bold; }
+        .rank-score { font-family: monospace; font-size: 2.2rem; font-weight: 900; }
+        .rank-pos { font-size: 1.8rem; color: var(--text-muted); font-weight: bold; width: 45px; text-align: center;}
+
+
+        /* --- MODERN POLISH & FULLSCREEN --- */
+        :root {
+            --shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.28);
+            --shadow-panel: 0 18px 45px rgba(0, 0, 0, 0.35);
+            --accent-default: #5ED7E8;
+        }
+        body { line-height: 1.5; }
+        button {
+            border-color: rgba(226, 232, 240, 0.32);
+            box-shadow: var(--shadow-soft);
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(0,0,0,0.34), 0 0 14px rgba(94, 215, 232, 0.18);
+        }
+        button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+            outline: 3px solid rgba(94, 215, 232, 0.3);
+            outline-offset: 3px;
+        }
+        .glass-panel {
+            padding: clamp(24px, 4vw, 38px);
+            gap: 18px;
+            border-color: rgba(255,255,255,0.08);
+            box-shadow: var(--shadow-panel);
+            backdrop-filter: blur(14px);
+        }
+        .btn-list { gap: 14px; }
+        .fullscreen-btn {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 2000;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border-radius: 14px;
+            font-size: 1.25rem;
+            letter-spacing: 0;
+            background: rgba(18, 23, 33, 0.82);
+            backdrop-filter: blur(12px);
+        }
+        .fullscreen-btn.active {
+            border-color: var(--neon-success);
+            color: var(--neon-success);
+            box-shadow: 0 0 18px rgba(57, 217, 138, 0.22);
+        }
+        .team-input-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-left: 5px solid var(--team-color);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.035);
+        }
+        .team-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--team-color);
+            box-shadow: 0 0 14px var(--team-color);
+            flex-shrink: 0;
+        }
+        .team-card {
+            box-shadow: 0 8px 22px rgba(0,0,0,0.25);
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth);
+        }
+        .team-card.active {
+            box-shadow: 0 10px 28px -8px var(--team-color), 0 0 0 1px rgba(255,255,255,0.06);
+        }
+
+    </style>
+    <link rel="stylesheet" href="nova-polish.css">
+    <link rel="stylesheet" href="nova-animations.css">
+</head>
+<body>
+
+    <audio id="think-music" src="15 minutes of the Jeopardy think music-trim (1).mp3" loop></audio>
+    <div class="bg-layer"></div>
+    <button id="fullscreen-btn" class="fullscreen-btn" onclick="toggleFullscreen()" title="Enter fullscreen" aria-label="Enter fullscreen">⛶</button>
+
+    <div id="teacher-hud" class="hud" style="display: none;">
+        <span>TEACHER OVERRIDE</span>
+        <button class="hud-adjust" onclick="overrideScores()">Adjust Scores</button>
+        <button class="danger" onclick="showLeaderboard()">End Game</button>
+    </div>
+
+    <div id="screen-lessons" class="screen active">
+        <h1>Nova Jeopardy</h1>
+        <div class="subtitle">Grade 6 Math Modules</div>
+        <h2>Select a Lesson</h2>
+        <div class="glass-panel">
+            <div id="lesson-list" class="btn-list"></div>
+            <button class="gold" onclick="selectTopic('Official Year-End Review')">⭐ Official Year-End Review ⭐</button>
+            <button class="danger" style="margin-top: 15px; align-self: center;" onclick="window.location.href='NovaJeopardy.html'">Back to Main Menu</button>
+        </div>
+    </div>
+
+    <div id="screen-teams" class="screen">
+        <h2>Register Teams</h2>
+        <div class="glass-panel">
+            <div id="team-inputs" class="btn-list"></div>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 10px;">
+                <button onclick="addTeam()">+ Add Team</button>
+                <button onclick="removeTeam()" class="danger">- Remove</button>
+            </div>
+            <button class="success" style="margin-top: 20px;" onclick="finalizeTeams()">Lock Teams</button>
+            <button class="danger" style="align-self: center;" onclick="navBack()">Back</button>
+        </div>
+    </div>
+
+    <div id="screen-order" class="screen" style="justify-content: center;">
+        <h2>Turn Sequence Locked</h2>
+        <div class="glass-panel" style="background: transparent; border: none; box-shadow: none;">
+            <div id="order-display"></div>
+            <button class="primary" style="margin-top: 30px; align-self: center;" onclick="buildBoard()">Launch Arena</button>
+        </div>
+    </div>
+
+    <div id="screen-board" class="screen">
+        <div class="board-container">
+            <div class="board-header" id="board-headers"></div>
+            <div class="board-grid" id="board-tiles"></div>
+        </div>
+        <div class="scoreboard" id="scoreboard"></div>
+    </div>
+
+    <div id="screen-question" class="screen">
+        <div class="q-focus-panel" id="q-panel">
+            <div class="q-meta" id="q-meta">Category - 100 Points</div>
+            <div class="q-text" id="q-text">Question Text Here</div>
+            <div class="timer-container"><div class="timer-bar" id="t-bar"></div></div>
+            <div class="timer-text" id="t-text">90</div>
+            <div style="margin-top: 30px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button class="success" id="btn-reveal" style="display: none;" onclick="revealAnswer()">Reveal Answer</button>
+                <button id="btn-pause" onclick="toggleTimer()">Pause</button>
+                <button onclick="skipQuestion()">Skip</button>
+                <button onclick="revealAnswer()">Force Reveal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-leaderboard" class="screen" style="justify-content: center;">
+        <h1 style="color: var(--neon-gold); text-shadow: 0 0 20px rgba(255,215,0,0.4);">Final Results</h1>
+        <div class="glass-panel" id="leaderboard-container" style="border-color: var(--neon-gold); margin-bottom: 20px;"></div>
+        
+        <div style="display: flex; gap: 15px;">
+            <button class="gold" onclick="playAgainSameTeams()">Play Again (Keep Teams)</button>
+            <button class="primary" onclick="window.location.href='NovaJeopardy.html'">Change Lesson</button>
+        </div>
+    </div>
+
+    <div id="modal-judge" class="modal-overlay">
+        <div class="modal-content" style="border-color: var(--neon-accent);">
+            <h3 style="color: var(--text-muted);">Correct Answer:</h3>
+            <div id="judge-ans" style="font-size: 2rem; font-weight: bold; margin: 15px 0; color: var(--neon-accent);"></div>
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 20px 0;">
+            <h2 id="judge-prompt">Did team get it right?</h2>
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <button class="success" style="font-size: 1.5rem;" onclick="judgeAnswer(true)">YES (+<span id="judge-pts"></span>)</button>
+                <button class="danger" style="font-size: 1.5rem;" onclick="judgeAnswer(false)">NO</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-steal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Steal Opportunity</h2>
+            <p style="color: var(--text-muted); margin-bottom: 15px;">Select all teams that answered correctly, then confirm.</p>
+            <div id="steal-options" class="btn-list steal-options-grid" style="margin-bottom: 8px;"></div>
+            <div class="steal-actions">
+                <button class="success" onclick="confirmSteal()">Confirm Selected Teams</button>
+                <button class="danger" onclick="resolveSteal(null)">No One / Next Turn</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-override" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Teacher Override: Adjust Scores</h2>
+            <div id="override-inputs" class="btn-list" style="margin: 15px 0;"></div>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="success" onclick="saveOverride()">Save Changes</button>
+                <button class="danger" onclick="closeModal('modal-override')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= STATE & SETTINGS =================
+
+        const TEAM_BLUEPRINTS = [
+            { id: 0, name: 'Red', color: '#EF476F' },
+            { id: 1, name: 'Blue', color: '#4CC9F0' },
+            { id: 2, name: 'Green', color: '#06D6A0' },
+            { id: 3, name: 'Purple', color: '#B388FF' },
+            { id: 4, name: 'Orange', color: '#F59E0B' },
+            { id: 5, name: 'Gold', color: '#FDE047' }
+        ];
+        const teamColors = TEAM_BLUEPRINTS.map(team => team.color);
+        const teamNameMemory = new Map(TEAM_BLUEPRINTS.map(team => [team.id, team.name]));
+
+        function escapeHTML(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[char]));
+        }
+
+        function createTeam(id, score = 0) {
+            const blueprint = TEAM_BLUEPRINTS.find(team => team.id === id) || TEAM_BLUEPRINTS[0];
+            return { id: blueprint.id, name: teamNameMemory.get(blueprint.id) || blueprint.name, color: blueprint.color, score };
+        }
+
+        function defaultTeams() {
+            return [createTeam(0), createTeam(1)];
+        }
+
+        function syncTeamNamesFromInputs() {
+            state.teams.forEach(team => {
+                const input = document.getElementById(`tname-${team.id}`);
+                if (!input) return;
+                const name = input.value.trim() || team.name;
+                team.name = name;
+                teamNameMemory.set(team.id, name);
+            });
+        }
+
+        function nextAvailableTeamBlueprint() {
+            return TEAM_BLUEPRINTS.find(blueprint => !state.teams.some(team => team.id === blueprint.id));
+        }
+
+        function applyTeamTheme(team) {
+            document.documentElement.style.setProperty('--active-team-color', team?.color || '#5ED7E8');
+            document.body.style.setProperty('--neon-accent', team?.color || '#5ED7E8');
+        }
+
+        function resetTeamTheme() {
+            document.documentElement.style.setProperty('--active-team-color', '#5ED7E8');
+            document.body.style.removeProperty('--neon-accent');
+        }
+
+        function toggleFullscreen() {
+            try {
+                const action = document.fullscreenElement
+                    ? document.exitFullscreen?.()
+                    : document.documentElement.requestFullscreen?.();
+                if (action && typeof action.catch === 'function') action.catch(() => {});
+            } catch (error) {}
+        }
+
+        function updateFullscreenButton() {
+            const btn = document.getElementById('fullscreen-btn');
+            if (!btn) return;
+            const isFullscreen = Boolean(document.fullscreenElement);
+            btn.classList.toggle('active', isFullscreen);
+            btn.innerText = isFullscreen ? '×' : '⛶';
+            btn.title = isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen';
+            btn.setAttribute('aria-label', btn.title);
+        }
+        document.addEventListener('fullscreenchange', updateFullscreenButton);
+        window.addEventListener('DOMContentLoaded', updateFullscreenButton);
+        const g6MathModules = ["Ratios & Unit Rates","Expressions & Coordinate Plane","Number System & Place Value","Fractions & Mixed Numbers","Decimals & Operations","Geometry: Area, Perimeter & Volume","Statistics & Data Interpretation"];
+        
+        let state = {
+            timerMax: 90, hardMode: false, topic: "",
+            teams: defaultTeams(), 
+            turnIdx: 0, activeQ: null, activeTile: null, time: 0, timerInt: null, isPaused: false, qCount: 0
+        };
+        
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        window.onload = () => {
+            if(localStorage.getItem('nova_timer')) state.timerMax = parseInt(localStorage.getItem('nova_timer'));
+            if(localStorage.getItem('nova_audio')) soundEnabled = localStorage.getItem('nova_audio') === 'on';
+            if(localStorage.getItem('nova_score')) state.hardMode = localStorage.getItem('nova_score') === 'hard';
+            initLessons();
+        };
+
+        // ================= AUDIO ENGINE =================
+        function getAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                try {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
+                } catch(e) { return null; }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                try { audioCtx.resume(); } catch(e) {}
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, type, duration, vol=0.1) {
+            try {
+                const ctx = getAudio();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                osc.connect(gain); gain.connect(ctx.destination);
+                gain.gain.setValueAtTime(vol, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.start(); osc.stop(ctx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        const sfx = {
+            hover: () => playTone(800, 'sine', 0.03, 0.01),
+            clack: () => playTone(200, 'square', 0.05, 0.03),
+            tileClick: () => playTone(150, 'triangle', 0.1, 0.05),
+            tick: () => playTone(1000, 'sine', 0.03, 0.02),
+            correct: () => { playTone(440, 'sine', 0.15, 0.05); setTimeout(()=>playTone(660, 'sine', 0.3, 0.05), 100); },
+            wrong: () => playTone(150, 'sawtooth', 0.3, 0.05)
+        };
+
+        document.addEventListener('mouseover', e => { try { if(e.target.tagName === 'BUTTON' || e.target.classList.contains('tile')) sfx.hover(); } catch(err) {} });
+        document.addEventListener('mousedown', e => { try { if(e.target.tagName === 'BUTTON') sfx.clack(); else if(e.target.classList.contains('tile')) sfx.tileClick(); } catch(err) {} });
+
+        // ================= GRADE 6 MATH DATABASE =================
+        const g6MathData = {
+            "Ratios & Unit Rates": {
+                categories: ["Ratios", "Unit Rates", "Percents", "Tables", "Word Problems"],
+                questions: [
+                    { q: "What is the ratio of 2 red tiles to 3 blue tiles?", a: "2:3" },
+                    { q: "What is the unit rate for 12 miles in 3 hours?", a: "4 miles per hour" },
+                    { q: "What is 50% of 20?", a: "10" },
+                    { q: "What does a ratio table use to show matching values?", a: "Equivalent ratios" },
+                    { q: "What is the total cost of 4 pencils at $2 each?", a: "$8" },
+                    { q: "What is 6:9 simplified?", a: "2:3" },
+                    { q: "What is the price per notebook if 5 notebooks cost $15?", a: "$3 per notebook" },
+                    { q: "What is 25% of 40?", a: "10" },
+                    { q: "What number completes the table 2 to 3, 4 to 6, and 6 to what?", a: "9" },
+                    { q: "How many cups are needed for 3 batches if 1 batch uses 2 cups?", a: "6 cups" },
+                    { q: "What is the ratio of 8 wins to 12 games in simplest form?", a: "2:3" },
+                    { q: "What is the unit speed for 150 miles in 3 hours?", a: "50 miles per hour" },
+                    { q: "What percent is 15 out of 60?", a: "25%" },
+                    { q: "What value matches x = 8 if x = 4 matches y = 10 in a proportional table?", a: "20" },
+                    { q: "How much is a $30 shirt after a 10% discount?", a: "$27" },
+                    { q: "What is the missing value in 5/8 = x/24?", a: "15" },
+                    { q: "Which is the better buy: 6 snacks for $9 or 4 snacks for $8?", a: "6 snacks for $9" },
+                    { q: "What is 12% of 200?", a: "24" },
+                    { q: "What does a proportional ratio table create on a coordinate graph?", a: "A straight line through the origin" },
+                    { q: "How many miles are traveled in 45 minutes at 60 miles per hour?", a: "45 miles" },
+                    { q: "What is the ratio of boys to total students if 14 boys and 21 girls are in a class?", a: "2:5" },
+                    { q: "What is the unit rate for 3/4 mile in 1/2 hour?", a: "1.5 miles per hour" },
+                    { q: "What percent increase changes 40 to 50?", a: "25%" },
+                    { q: "How can you tell a ratio table is not proportional?", a: "The ratios are not equal" },
+                    { q: "What is the original price if 20% off saves $6?", a: "$30" }
+                ]
+            },
+            "Expressions & Coordinate Plane": {
+                categories: ["Expressions", "Equations", "Inequalities", "Coordinate Plane", "Area & Volume"],
+                questions: [
+                    { q: "What is the value of x + 4 when x = 6?", a: "10" },
+                    { q: "What is x in x + 5 = 12?", a: "x = 7" },
+                    { q: "What symbol means less than?", a: "<" },
+                    { q: "What is the ordered pair for 3 right and 2 up?", a: "(3, 2)" },
+                    { q: "What is the area of a rectangle with length 4 and width 5?", a: "20 square units" },
+                    { q: "What is the value of 3n when n = 5?", a: "15" },
+                    { q: "What is x in x - 9 = 11?", a: "x = 20" },
+                    { q: "What inequality means at least 8?", a: "x >= 8" },
+                    { q: "Which axis runs left to right on a coordinate plane?", a: "x-axis" },
+                    { q: "What is the area of a triangle with base 6 and height 4?", a: "12 square units" },
+                    { q: "What expression represents 7 more than a number n?", a: "n + 7" },
+                    { q: "What is y in 4y = 28?", a: "y = 7" },
+                    { q: "What does x < 10 mean?", a: "x is less than 10" },
+                    { q: "Which quadrant has a positive x-value and a negative y-value?", a: "Quadrant IV" },
+                    { q: "What is the volume of a rectangular prism that is 2 by 3 by 4?", a: "24 cubic units" },
+                    { q: "What is the value of 2a + 3 when a = 8?", a: "19" },
+                    { q: "What is p in p/6 = 9?", a: "p = 54" },
+                    { q: "Which number makes x <= 3 true: 2 or 4?", a: "2" },
+                    { q: "What is the distance between (1, 2) and (1, 7)?", a: "5 units" },
+                    { q: "What is the area of a parallelogram with base 9 and height 5?", a: "45 square units" },
+                    { q: "What expression represents 4 times the sum of n and 3?", a: "4(n + 3)" },
+                    { q: "What is z in 2z - 5 = 17?", a: "z = 11" },
+                    { q: "What is the solution to x + 4 > 10?", a: "x > 6" },
+                    { q: "What is the reflection of (4, -3) over the x-axis?", a: "(4, 3)" },
+                    { q: "What is the surface area of a cube with side length 3?", a: "54 square units" }
+                ]
+            },
+            "Number System & Place Value": {
+                categories: ["Place Value","Whole Numbers","Powers of Ten","Compare & Order","Real World"],
+                questions: [
+                    { q: "What place value does the 7 have in 4,729?", a: "Hundreds" },
+                    { q: "What is 3,456 rounded to the nearest hundred?", a: "3,500" },
+                    { q: "What is 10 times 450?", a: "4,500" },
+                    { q: "Which is greater: 0.8 or 0.75?", a: "0.8" },
+                    { q: "Why is place value important when reading large numbers?", a: "It shows each digit's worth" },
+                    { q: "What digit is in the tens place in 18,642?", a: "4" },
+                    { q: "What is 67,892 rounded to the nearest thousand?", a: "68,000" },
+                    { q: "What is 100 times 23?", a: "2,300" },
+                    { q: "Order from least to greatest: 2.4, 2.04, 2.40", a: "2.04, 2.4, 2.40" },
+                    { q: "How can place value help estimate a grocery total?", a: "Round and add place values" },
+                    { q: "What is the value of the 5 in 253?", a: "50" },
+                    { q: "What is 4,381 rounded to the nearest ten?", a: "4,380" },
+                    { q: "What is 1,000 times 6?", a: "6,000" },
+                    { q: "Which number is between 3.5 and 3.6?", a: "3.55" },
+                    { q: "What does expanded form show?", a: "Each digit as a sum of place values" },
+                    { q: "What place value does the 0 have in 5,078?", a: "Ones (or it holds the ones place)" },
+                    { q: "What is 999 + 1?", a: "1,000" },
+                    { q: "What is 10 to the 3rd power?", a: "1,000" },
+                    { q: "Compare: is 6,200 > 6,199?", a: "Yes" },
+                    { q: "How do commas help read large numbers?", a: "They separate periods" },
+                    { q: "What is standard form for 4 thousands + 6 hundreds + 2 tens + 5 ones?", a: "4,625" },
+                    { q: "Round 12.67 to the nearest tenth", a: "12.7" },
+                    { q: "What is 0.1 times 80?", a: "8" },
+                    { q: "Which is smaller: -3 or -8?", a: "-8" },
+                    { q: "Why can two different-looking numbers be equal?", a: "Place value can show equivalence" }
+                ]
+            },
+            "Fractions & Mixed Numbers": {
+                categories: ["Basics","Equivalent","Add & Subtract","Multiply & Divide","Mixed Numbers"],
+                questions: [
+                    { q: "What is the numerator in 3/4?", a: "3" },
+                    { q: "What fraction is equivalent to 1/2?", a: "2/4" },
+                    { q: "What is 1/4 + 1/4?", a: "1/2" },
+                    { q: "What is 1/2 of 12?", a: "6" },
+                    { q: "What is 2 1/3 as an improper fraction?", a: "7/3" },
+                    { q: "What is the denominator in 5/8?", a: "8" },
+                    { q: "Simplify 4/8", a: "1/2" },
+                    { q: "What is 3/4 - 1/4?", a: "1/2" },
+                    { q: "What is 2/3 times 6?", a: "4" },
+                    { q: "What is 1 3/4 as an improper fraction?", a: "7/4" },
+                    { q: "What fraction of a pizza is 2 slices from 8?", a: "2/8 or 1/4" },
+                    { q: "What is 2/5 equivalent to with denominator 10?", a: "4/10" },
+                    { q: "What is 5/6 - 1/3?", a: "1/2" },
+                    { q: "What is 1/3 divided by 2?", a: "1/6" },
+                    { q: "What is 3 2/5 as an improper fraction?", a: "17/5" },
+                    { q: "What does a unit fraction have in the numerator?", a: "1" },
+                    { q: "What is 3/9 in simplest form?", a: "1/3" },
+                    { q: "What is 1 1/2 + 2 1/2?", a: "4" },
+                    { q: "What is 3/4 times 8?", a: "6" },
+                    { q: "What is 4 1/2 minus 2 1/4?", a: "2 1/4" },
+                    { q: "Which is larger: 3/5 or 2/3?", a: "2/3" },
+                    { q: "What is 6/8 equivalent to?", a: "3/4" },
+                    { q: "What is 2/3 + 1/6?", a: "5/6" },
+                    { q: "What is 1/2 divided by 1/4?", a: "2" },
+                    { q: "Why convert mixed numbers to improper fractions?", a: "To make operations easier" }
+                ]
+            },
+            "Decimals & Operations": {
+                categories: ["Place Value","Add & Subtract","Multiply","Divide","Applications"],
+                questions: [
+                    { q: "What place is the 4 in 3.47?", a: "Tenths" },
+                    { q: "What is 2.3 + 1.5?", a: "3.8" },
+                    { q: "What is 0.4 times 5?", a: "2" },
+                    { q: "What is 6 divided by 0.2?", a: "30" },
+                    { q: "What is $3.50 + $2.25?", a: "$5.75" },
+                    { q: "What is 0.07 in word form?", a: "Seven hundredths" },
+                    { q: "What is 5.6 - 2.1?", a: "3.5" },
+                    { q: "What is 1.2 times 3?", a: "3.6" },
+                    { q: "What is 4.5 divided by 0.5?", a: "9" },
+                    { q: "Round 4.86 to the nearest tenth", a: "4.9" },
+                    { q: "Which is greater: 0.6 or 0.59?", a: "0.6" },
+                    { q: "What is 12.45 + 3.7?", a: "16.15" },
+                    { q: "What is 0.25 times 8?", a: "2" },
+                    { q: "What is 7.2 divided by 0.9?", a: "8" },
+                    { q: "What decimal equals 3/4?", a: "0.75" },
+                    { q: "What is the hundredths digit in 9.104?", a: "0" },
+                    { q: "What is 8.0 - 3.56?", a: "4.44" },
+                    { q: "What is 2.5 times 0.4?", a: "1" },
+                    { q: "What is 0.15 divided by 0.03?", a: "5" },
+                    { q: "How much change from $10 for a $6.75 item?", a: "$3.25" },
+                    { q: "What is 0.3 as a fraction in simplest form?", a: "3/10" },
+                    { q: "What is 0.908 + 0.04?", a: "0.948" },
+                    { q: "What is 1.5 times 1.5?", a: "2.25" },
+                    { q: "What is 0.48 divided by 0.6?", a: "0.8" },
+                    { q: "Why line up decimal points when adding?", a: "To add same place values" }
+                ]
+            },
+            "Geometry: Area, Perimeter & Volume": {
+                categories: ["Perimeter","Area","Volume","Shapes","Applications"],
+                questions: [
+                    { q: "What is the perimeter of a rectangle 5 by 3?", a: "16 units" },
+                    { q: "What is the area of a square with side 6?", a: "36 square units" },
+                    { q: "What is the volume of a cube with side 4?", a: "64 cubic units" },
+                    { q: "How many sides does a hexagon have?", a: "6" },
+                    { q: "What is the area of a triangle base 10 height 6?", a: "30 square units" },
+                    { q: "What is the perimeter of an equilateral triangle with side 7?", a: "21 units" },
+                    { q: "What is the area of a rectangle 8 by 5?", a: "40 square units" },
+                    { q: "What unit is used for volume?", a: "Cubic units" },
+                    { q: "What shape has one pair of parallel sides?", a: "Trapezoid" },
+                    { q: "What is the perimeter of a square with side 9?", a: "36 units" },
+                    { q: "What is the area formula for a parallelogram?", a: "Base times height" },
+                    { q: "What is the volume of a prism 3 by 4 by 5?", a: "60 cubic units" },
+                    { q: "What is a 3D shape with 6 rectangular faces?", a: "Rectangular prism" },
+                    { q: "What is the area of a triangle base 8 height 5?", a: "20 square units" },
+                    { q: "What is the perimeter of a rectangle 12 by 4?", a: "32 units" },
+                    { q: "What is the area of a trapezoid with bases 6 and 10 height 4?", a: "32 square units" },
+                    { q: "What is the volume formula for any prism?", a: "Area of base times height" },
+                    { q: "What is pi used to find for a circle?", a: "Circumference or area" },
+                    { q: "What is the perimeter of a regular pentagon side 5?", a: "25 units" },
+                    { q: "What is the area of a rectangle 7.5 by 2?", a: "15 square units" },
+                    { q: "What is the volume of a box 2 by 2 by 10?", a: "40 cubic units" },
+                    { q: "What is the difference between area and perimeter?", a: "Area is inside space; perimeter is around" },
+                    { q: "What is the area of a rhombus diagonals 6 and 8?", a: "24 square units" },
+                    { q: "What is the surface area of a cube side 2?", a: "24 square units" },
+                    { q: "Why use square units for area?", a: "Area measures 2D space" }
+                ]
+            },
+            "Statistics & Data Interpretation": {
+                categories: ["Mean","Median & Mode","Graphs","Range","Interpret"],
+                questions: [
+                    { q: "What is the mean of 4, 6, and 8?", a: "6" },
+                    { q: "What is the median of 3, 7, 9, 12, 15?", a: "9" },
+                    { q: "What graph uses bars to compare categories?", a: "Bar graph" },
+                    { q: "What is the range of 10, 14, 22, and 30?", a: "20" },
+                    { q: "What does a dot plot show?", a: "Data points on a number line" },
+                    { q: "What is the mean of 5, 5, 10, and 20?", a: "10" },
+                    { q: "What is the mode of 2, 3, 3, 5, 3?", a: "3" },
+                    { q: "What graph shows change over time?", a: "Line graph" },
+                    { q: "What is an outlier?", a: "A value far from others" },
+                    { q: "What is the median of 4, 8, 10, 16?", a: "9" },
+                    { q: "What is the mean of 12, 15, and 18?", a: "15" },
+                    { q: "Which measure is most affected by outliers?", a: "Mean" },
+                    { q: "What is a histogram?", a: "A bar graph for grouped data" },
+                    { q: "What is the range of 5, 9, 11, and 14?", a: "9" },
+                    { q: "What does the title of a graph tell you?", a: "What the graph is about" },
+                    { q: "What is the mode of 7, 8, 8, 9, 10?", a: "8" },
+                    { q: "What is the median of 1, 3, 8?", a: "3" },
+                    { q: "What axis often shows categories on a bar graph?", a: "Horizontal axis" },
+                    { q: "What is the mean of 20, 30, and 40?", a: "30" },
+                    { q: "What is a statistical question?", a: "One that expects variability in data" },
+                    { q: "What does a line graph slope show?", a: "Rate of change" },
+                    { q: "What is the range of 50, 52, 55, and 60?", a: "10" },
+                    { q: "Why use median instead of mean?", a: "When outliers skew the mean" },
+                    { q: "What is a frequency table?", a: "A table showing how often values occur" },
+                    { q: "How can graphs mislead readers?", a: "By changing scale or leaving out data" }
+                ]
+            },
+            "Official Year-End Review": {
+                categories: ["Ratios", "Numbers", "Expressions", "Geometry", "Data"],
+                questions: [
+                    { q: "What is 1/2 of 18?", a: "9" },
+                    { q: "What is 3.5 + 2.1?", a: "5.6" },
+                    { q: "What is the value of m - 2 when m = 9?", a: "7" },
+                    { q: "What is the perimeter of a square with side length 6?", a: "24 units" },
+                    { q: "What graph uses bars to compare categories?", a: "Bar graph" },
+                    { q: "What is the ratio of 4 cats to 8 dogs in simplest form?", a: "1:2" },
+                    { q: "What is -3 + 8?", a: "5" },
+                    { q: "What is x in x + 7 = 15?", a: "x = 8" },
+                    { q: "What is the area of a rectangle that is 7 by 3?", a: "21 square units" },
+                    { q: "What is the mean of 4, 6, and 8?", a: "6" },
+                    { q: "What is 20% of 90?", a: "18" },
+                    { q: "What is 2/3 + 1/6?", a: "5/6" },
+                    { q: "What expression means twice a number plus 5?", a: "2n + 5" },
+                    { q: "What is the volume of a prism that is 5 by 2 by 3?", a: "30 cubic units" },
+                    { q: "What is the median of 3, 9, 10, 12, and 20?", a: "10" },
+                    { q: "What is the unit rate for 48 pages in 6 minutes?", a: "8 pages per minute" },
+                    { q: "What is 0.4 written as a fraction in simplest form?", a: "2/5" },
+                    { q: "What is y in y/5 = 11?", a: "y = 55" },
+                    { q: "Which quadrant contains (-2, 5)?", a: "Quadrant II" },
+                    { q: "What is the range of 12, 15, 19, and 23?", a: "11" },
+                    { q: "What percent decrease changes 80 to 60?", a: "25%" },
+                    { q: "What is -4 - 7?", a: "-11" },
+                    { q: "What is n in 3n + 2 = 20?", a: "n = 6" },
+                    { q: "What is the area of a triangle with base 12 and height 9?", a: "54 square units" },
+                    { q: "What does an outlier do to the mean of a small data set?", a: "It can change it a lot" }
+                ]
+            }
+        };
+
+        // ================= NAVIGATION & LOGIC =================
+        function nav(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if (id === 'screen-board' || id === 'screen-question') applyTeamTheme(state.teams[state.turnIdx]);
+            else resetTeamTheme();
+            getAudio?.();
+        }
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function initLessons() {
+            const list = document.getElementById('lesson-list');
+            list.innerHTML = '';
+            g6MathModules.forEach(lesson => {
+                let btn = document.createElement('button');
+                btn.innerText = lesson;
+                btn.onclick = () => selectTopic(lesson);
+                list.appendChild(btn);
+            });
+        }
+
+        function selectTopic(topic) {
+            state.topic = topic;
+            renderTeamInputs();
+            nav('screen-teams');
+        }
+
+        function renderTeamInputs() {
+            syncTeamNamesFromInputs();
+            const div = document.getElementById('team-inputs');
+            div.innerHTML = '';
+            state.teams.forEach(team => {
+                div.innerHTML += `
+                    <div class="team-input-row" style="--team-color: ${team.color};">
+                        <div class="team-dot" aria-hidden="true"></div>
+                        <input type="text" id="tname-${team.id}" value="${escapeHTML(team.name)}" aria-label="${escapeHTML(team.name)} team name">
+                    </div>
+                `;
+            });
+        }
+
+        function addTeam() {
+            syncTeamNamesFromInputs();
+            const nextTeam = nextAvailableTeamBlueprint();
+            if (!nextTeam) return;
+            state.teams.push(createTeam(nextTeam.id));
+            renderTeamInputs();
+        }
+
+        function removeTeam() {
+            syncTeamNamesFromInputs();
+            if (state.teams.length <= 2) return;
+            state.teams.pop();
+            if (state.turnIdx >= state.teams.length) state.turnIdx = 0;
+            renderTeamInputs();
+        }
+
+        function finalizeTeams() {
+            syncTeamNamesFromInputs();
+            state.teams.sort(() => Math.random() - 0.5);
+            let html = '';
+            state.teams.forEach((team, index) => {
+                html += `<div style="color:${team.color}; text-shadow: 0 0 10px ${team.color};">${index + 1}. ${escapeHTML(team.name)}</div>`;
+            });
+            document.getElementById('order-display').innerHTML = html;
+            nav('screen-order');
+        }
+
+        function getBoardData() {
+            const raw = g6MathData[state.topic] || g6MathData["Official Year-End Review"];
+            let formatted = { categories: raw.categories, questions: [] };
+            const diffs = [10, 20, 40, 60, 100];
+            let idx = 0;
+            for(let r=0; r<5; r++) { 
+                for(let c=0; c<5; c++) { 
+                    formatted.questions.push({
+                        cat: raw.categories[c], pts: diffs[r],
+                        q: raw.questions[idx].q, a: raw.questions[idx].a
+                    });
+                    idx++;
+                }
+            }
+            return formatted;
+        }
+
+        function buildBoard() {
+            const db = getBoardData();
+            document.getElementById('teacher-hud').style.display = 'flex';
+            
+            const headDiv = document.getElementById('board-headers');
+            headDiv.innerHTML = db.categories.map(c => `<div class="cat-title">${c}</div>`).join('');
+            
+            const gridDiv = document.getElementById('board-tiles');
+            gridDiv.innerHTML = '';
+            
+            for(let r=0; r<5; r++) {
+                for(let c=0; c<5; c++) {
+                    const correctIdx = (r * 5) + c; 
+                    const qData = db.questions[correctIdx];
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.innerText = qData.pts;
+                    tile.onclick = () => {
+                        if(tile.classList.contains('used')) return;
+                        openQuestion(tile, qData);
+                    };
+                    gridDiv.appendChild(tile);
+                }
+            }
+            updateScoreboard();
+            nav('screen-board');
+        }
+
+        function updateScoreboard() {
+            applyTeamTheme(state.teams[state.turnIdx]);
+            const sb = document.getElementById('scoreboard');
+            sb.innerHTML = '';
+            state.teams.forEach((t, i) => {
+                const isActive = (i === state.turnIdx);
+                sb.innerHTML += `
+                    <div class="team-card ${isActive ? 'active' : ''}" style="--team-color: ${t.color}">
+                        <div class="team-name">${escapeHTML(t.name)}</div>
+                        <div class="team-score" id="score-${i}">${t.score}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function openQuestion(tileElement, qData) {
+            state.activeTile = tileElement;
+            state.activeQ = qData;
+            const curTeam = state.teams[state.turnIdx];
+
+            document.getElementById('q-meta').innerHTML = `${escapeHTML(qData.cat)} - ${qData.pts} PTS <br><span style="color:${curTeam.color};">Answering: ${escapeHTML(curTeam.name)}</span>`;
+            document.getElementById('q-text').innerText = qData.q;
+            document.getElementById('btn-reveal').style.display = 'none';
+            document.getElementById('btn-pause').innerText = "Pause";
+            
+            const panel = document.getElementById('q-panel');
+            applyTeamTheme(curTeam);
+            panel.style.setProperty('--team-color', curTeam.color);
+            panel.classList.remove('open');
+            
+            nav('screen-question');
+            setTimeout(() => { panel.classList.add('open'); startTimer(); }, 50);
+        }
+
+        function startTimer() {
+            clearInterval(state.timerInt);
+            state.time = state.timerMax;
+            state.isPaused = false;
+            updateTimerUI();
+            
+            const bgMusic = document.getElementById('think-music');
+            if (soundEnabled && bgMusic) {
+                bgMusic.volume = 0.4;
+                bgMusic.currentTime = 0;
+                bgMusic.play().catch(e => console.warn(e));
+            }
+            
+            state.timerInt = setInterval(() => {
+                if(!state.isPaused) {
+                    state.time--;
+                    updateTimerUI();
+                    if(state.time <= 0) {
+                        clearInterval(state.timerInt);
+                        sfx.wrong();
+                        if(bgMusic) bgMusic.pause();
+                        document.getElementById('btn-reveal').style.display = 'inline-block';
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const bar = document.getElementById('t-bar');
+            const txt = document.getElementById('t-text');
+            const pct = (state.time / state.timerMax) * 100;
+            bar.style.width = `${pct}%`;
+            txt.innerText = state.time;
+            if(pct > 50) bar.style.background = 'var(--neon-success)';
+            else if(pct > 25) bar.style.background = 'var(--neon-accent)';
+            else bar.style.background = 'var(--neon-alert)';
+        }
+
+        function toggleTimer() {
+            state.isPaused = !state.isPaused;
+            document.getElementById('btn-pause').innerText = state.isPaused ? "Resume" : "Pause";
+            const bgMusic = document.getElementById('think-music');
+            if (state.isPaused && bgMusic) {
+                bgMusic.pause();
+            } else if (soundEnabled && bgMusic) {
+                bgMusic.play();
+            }
+        }
+
+        function revealAnswer() {
+            clearInterval(state.timerInt);
+            const bgMusic = document.getElementById('think-music');
+            if(bgMusic) bgMusic.pause(); 
+            
+            const curTeam = state.teams[state.turnIdx];
+            document.getElementById('judge-ans').innerText = state.activeQ.a;
+            document.getElementById('judge-prompt').innerText = `Did ${curTeam.name} get it correct?`;
+            document.getElementById('judge-pts').innerText = state.activeQ.pts;
+            openModal('modal-judge');
+        }
+
+        function skipQuestion() {
+            clearInterval(state.timerInt);
+            const bgMusic = document.getElementById('think-music');
+            if(bgMusic) bgMusic.pause();
+            closeActiveTile();
+            advanceTurn();
+        }
+
+        function judgeAnswer(isCorrect) {
+            closeModal('modal-judge');
+            const ct = state.turnIdx;
+            
+            if(isCorrect) {
+                sfx.correct();
+                state.teams[ct].score += state.activeQ.pts;
+                setTimeout(() => { closeActiveTile(); advanceTurn(); }, 500);
+            } else {
+                sfx.wrong();
+                if(state.hardMode) state.teams[ct].score -= state.activeQ.pts;
+                updateScoreboard();
+                
+                buildStealOptions('steal-options', state.teams, ct);
+                openModal('modal-steal');
+            }
+        }
+
+        function confirmSteal() {
+            const selected = Array.from(novaStealSelection || []);
+            closeModal('modal-steal');
+            resetStealSelection();
+            if (selected.length) {
+                sfx.correct();
+                selected.forEach(idx => { state.teams[idx].score += state.activeQ.pts; });
+                updateScoreboard();
+                setTimeout(() => { closeActiveTile(); advanceTurn(); }, 500);
+            } else {
+                closeActiveTile();
+                advanceTurn();
+            }
+        }
+
+        function resolveSteal(teamIdx) {
+            closeModal('modal-steal');
+            resetStealSelection();
+            if(teamIdx !== null) {
+                sfx.correct();
+                state.teams[teamIdx].score += state.activeQ.pts;
+                updateScoreboard();
+                setTimeout(() => { closeActiveTile(); advanceTurn(); }, 500);
+            } else {
+                closeActiveTile(); advanceTurn();
+            }
+        }
+
+        function closeActiveTile() {
+            if(state.activeTile) state.activeTile.classList.add('used');
+            document.getElementById('q-panel').classList.remove('open');
+        }
+
+        function advanceTurn() {
+            state.turnIdx = (state.turnIdx + 1) % state.teams.length;
+            updateScoreboard();
+            nav('screen-board');
+        }
+
+        function overrideScores() {
+            const div = document.getElementById('override-inputs');
+            div.innerHTML = '';
+            state.teams.forEach((t, i) => {
+                div.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:${t.color}; font-weight:bold; font-size:1.1rem;">${escapeHTML(t.name)}</span>
+                        <input type="number" id="ovr-s-${i}" value="${t.score}" style="width:80px; text-align:center;">
+                    </div>
+                `;
+            });
+            openModal('modal-override');
+        }
+
+        function saveOverride() {
+            state.teams.forEach((t, i) => {
+                const val = parseInt(document.getElementById(`ovr-s-${i}`).value);
+                if(!isNaN(val)) t.score = val;
+            });
+            updateScoreboard();
+            closeModal('modal-override');
+        }
+
+        function showLeaderboard() {
+            let sortedTeams = [...state.teams].sort((a, b) => b.score - a.score);
+            let html = '';
+            sortedTeams.forEach((t, i) => {
+                let rankClass = i === 0 ? 'rank-1' : '';
+                let rankTrophy = `#${i + 1}`;
+                let textColor = i === 0 ? 'var(--neon-gold)' : t.color;
+                let scoreColor = i === 0 ? 'var(--neon-gold)' : '#fff';
+                
+                html += `
+                    <div class="rank-row ${rankClass}" style="--team-color: ${t.color};">
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <div class="rank-pos">${rankTrophy}</div>
+                            <div class="rank-name" style="color: ${textColor}">${escapeHTML(t.name)}</div>
+                        </div>
+                        <div class="rank-score" style="color: ${scoreColor}">${t.score}</div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('leaderboard-container').innerHTML = html;
+            document.getElementById('teacher-hud').style.display = 'none'; 
+            nav('screen-leaderboard');
+            
+            if(soundEnabled) {
+                setTimeout(() => { playTone(523.25, 'sine', 0.2, 0.1); }, 0);
+                setTimeout(() => { playTone(659.25, 'sine', 0.2, 0.1); }, 200);
+                setTimeout(() => { playTone(783.99, 'sine', 0.4, 0.1); }, 400);
+                setTimeout(() => { playTone(1046.50, 'sine', 0.8, 0.15); }, 600);
+            }
+        }
+
+        function playAgainSameTeams() {
+            state.teams.forEach(t => t.score = 0);
+            state.turnIdx = 0;
+            state.qCount = 0;
+            state.activeQ = null;
+            state.activeTile = null;
+            clearInterval(state.timerInt);
+            document.getElementById('teacher-hud').style.display = 'none';
+            nav('screen-lessons');
+        }
+
+    </script>
+    <script src="nova-polish.js"></script>
+    <script src="nova-core.js"></script>
+</body>
+</html>

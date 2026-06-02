@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Jeopardy - Grade 7 Computer Science Modules</title>
+    <style>
+        /* --- VISUAL STYLE & COLOR SYSTEM --- */
+        :root {
+            --bg-base: #0B0E14;
+            --bg-panel: rgba(22, 27, 38, 0.88);
+            --bg-glass: rgba(18, 23, 33, 0.78);
+            --text-main: #E2E8F0;
+            --text-muted: #94A3B8;
+            --neon-accent: #5ED7E8;
+            --neon-alert: #EF476F;
+            --neon-success: #39D98A;
+            --neon-gold: #F5C542;
+            --radius-lg: 24px;
+            --radius-pill: 50px;
+            --font-main: 'Segoe UI', system-ui, sans-serif;
+            --transition-fast: 0.1s ease-out;
+            --transition-smooth: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; font-family: var(--font-main); }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            overflow: hidden; 
+            width: 100vw; height: 100vh;
+            display: flex; flex-direction: column;
+        }
+
+        .bg-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; pointer-events: none;
+            background: radial-gradient(circle at 20% 50%, rgba(0, 240, 255, 0.03), transparent 50%),
+                        radial-gradient(circle at 80% 30%, rgba(138, 43, 226, 0.03), transparent 50%);
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            padding: 4vh 20px; overflow-y: auto; overflow-x: hidden;
+            opacity: 0; transform: translateY(15px);
+            visibility: hidden; pointer-events: none; z-index: 1;
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), visibility 0s var(--transition-smooth);
+        }
+        .screen.active {
+            opacity: 1; transform: translateY(0);
+            visibility: visible; pointer-events: auto; z-index: 10;
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), visibility 0s 0s;
+        }
+
+        h1 { font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 900; letter-spacing: 4px; text-transform: uppercase; text-shadow: 0 0 10px rgba(0, 240, 255, 0.3); margin-bottom: 5px; text-align: center; }
+        .subtitle { font-size: 1.5rem; color: var(--neon-gold); letter-spacing: 2px; margin-bottom: 30px; text-transform: uppercase; font-weight: bold; }
+        h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 700; color: var(--neon-accent); margin-bottom: 20px; text-align: center; }
+        
+        button {
+            background: var(--bg-panel); color: var(--text-main);
+            border: 2px solid var(--text-muted); border-radius: var(--radius-pill);
+            padding: 12px 30px; font-size: 1.1rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;
+            cursor: pointer; position: relative;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+        }
+        button:hover { border-color: var(--neon-accent); transform: scale(1.03) translateY(-2px); color: white; }
+        button:active { transform: scale(0.97); }
+        
+        button.primary { font-size: 1.5rem; padding: 15px 50px; border-color: var(--neon-accent); color: var(--neon-accent); }
+        button.primary:hover { background: rgba(0, 240, 255, 0.1); }
+        button.danger { border-color: var(--neon-alert); color: #fff; }
+        button.danger:hover { background: rgba(255, 0, 60, 0.2); }
+        button.success { border-color: var(--neon-success); color: #fff; }
+        button.success:hover { background: rgba(0, 255, 102, 0.2); }
+        button.gold { border-color: var(--neon-gold); color: var(--neon-gold); margin-top: 20px; border-width: 3px; }
+        button.gold:hover { background: rgba(255, 215, 0, 0.1); color: #fff; box-shadow: 0 0 20px rgba(255,215,0,0.4); }
+
+        .btn-list { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 600px; margin: 0 auto; }
+
+        .glass-panel {
+            background: var(--bg-glass); border: 1px solid rgba(255,255,255,0.05);
+            border-radius: var(--radius-lg); padding: 30px; 
+            display: flex; flex-direction: column; gap: 15px;
+            width: 100%; max-width: 800px; margin: 0 auto;
+        }
+
+        #order-display { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; font-size: 1.5rem; text-align: center; max-height: 40vh; overflow-y: auto; padding: 20px; }
+
+        /* --- SCOREBOARD --- */
+        .scoreboard { display: flex; gap: 10px; justify-content: center; width: 100%; margin-top: 10px; flex-wrap: wrap; }
+        .team-card {
+            background: var(--bg-panel); border-radius: 16px; padding: 10px 15px;
+            display: flex; flex-direction: column; align-items: center; min-width: 130px;
+            border-bottom: 4px solid var(--team-color, #fff);
+            opacity: 0.5; transform: scale(0.95); transition: opacity var(--transition-smooth);
+        }
+        .team-card.active { opacity: 1; transform: scale(1.05); border: 2px solid var(--team-color); box-shadow: 0 5px 15px -5px var(--team-color); }
+        .team-name { font-size: 1rem; font-weight: bold; color: var(--text-muted); }
+        .team-card.active .team-name { color: #fff; }
+        .team-score { font-size: 1.8rem; font-weight: 900; color: #fff; font-family: monospace; }
+
+        /* --- GAME BOARD --- */
+        .board-container { width: 95%; max-width: 1400px; height: 70vh; display: flex; flex-direction: column; gap: 10px; margin: 0 auto; }
+        .board-header { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+        .cat-title {
+            background: var(--bg-glass); border-top: 3px solid var(--neon-accent);
+            border-radius: 8px; padding: 10px 5px; text-align: center; font-weight: bold; 
+            font-size: clamp(0.8rem, 1.2vw, 1.1rem); display: flex; align-items: center; justify-content: center;
+        }
+        .board-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 10px; flex-grow: 1; }
+        .tile {
+            background: #151A22; border: 1px solid rgba(0, 240, 255, 0.2); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: clamp(1.5rem, 3vw, 2.5rem); font-weight: 900; color: var(--neon-accent); 
+            cursor: pointer; transition: transform 0.1s, border-color 0.1s;
+        }
+        .tile:hover { transform: translate3d(0, -5px, 0) scale(1.02); border-color: var(--neon-accent); color: #fff; z-index: 10; }
+        .tile.used { opacity: 0.1; pointer-events: none; transform: scale(0.98); }
+
+        #screen-question { background: rgba(5,8,12,0.98); z-index: 100; justify-content: center;}
+        .q-focus-panel {
+            width: 90%; max-width: 1000px; padding: 40px; text-align: center;
+            background: #11151D; border: 2px solid var(--team-color, var(--neon-accent)); border-radius: var(--radius-lg);
+            transform: scale(0.9); opacity: 0; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s;
+        }
+        .q-focus-panel.open { transform: scale(1); opacity: 1; }
+        .q-meta { font-size: 1.2rem; color: var(--text-muted); margin-bottom: 15px; letter-spacing: 2px; text-transform: uppercase; }
+        .q-text { font-size: clamp(1.8rem, 3.5vw, 3rem); font-weight: 700; line-height: 1.3; margin-bottom: 30px; }
+        
+        .timer-container { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin: 20px 0; }
+        .timer-bar { height: 100%; width: 100%; background: var(--neon-success); transition: width 1s linear, background 0.3s; }
+        .timer-text { font-family: monospace; font-size: 2.5rem; font-weight: 900; }
+
+        /* --- HUD --- */
+        .hud {
+            position: fixed; bottom: 15px; right: 15px; background: var(--bg-glass);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-pill); padding: 8px 15px;
+            display: flex; gap: 10px; z-index: 500; align-items: center; opacity: 0.3; transition: opacity 0.2s;
+        }
+        .hud:hover { opacity: 1; }
+        .hud span { font-size: 0.8rem; color: var(--neon-alert); font-weight: bold; margin-right: 10px;}
+        .hud button { padding: 6px 12px; font-size: 0.8rem; border-radius: var(--radius-pill); }
+        .hud-adjust { border-color: var(--neon-gold); color: var(--neon-gold); }
+        .hud-adjust:hover { background: rgba(255,215,0,0.1); }
+
+        /* --- MODALS --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); 
+            display: flex; align-items: center; justify-content: center; z-index: 1000;
+            opacity: 0; pointer-events: none; transition: opacity var(--transition-smooth);
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-content {
+            background: var(--bg-panel); border: 1px solid var(--text-muted); border-radius: var(--radius-lg);
+            padding: 30px; text-align: center; transform: translateY(20px); transition: transform var(--transition-smooth);
+            width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+
+        input[type="text"], input[type="number"] {
+            background: rgba(0,0,0,0.5); color: #fff; border: 1px solid var(--text-muted);
+            padding: 10px 15px; border-radius: var(--radius-pill); font-size: 1.1rem; outline: none; width: 100%;
+        }
+        input:focus { border-color: var(--neon-accent); }
+
+        /* --- LEADERBOARD --- */
+        .rank-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0,0,0,0.4); padding: 15px 20px; border-radius: 12px;
+            margin-bottom: 12px; border-left: 5px solid var(--team-color); transition: transform 0.2s;
+        }
+        .rank-row:hover { transform: translateX(10px); background: rgba(0,0,0,0.6); }
+        .rank-1 { background: rgba(255, 215, 0, 0.15); border-left-color: var(--neon-gold); border: 2px solid var(--neon-gold); transform: scale(1.05); padding: 20px; }
+        .rank-1:hover { transform: scale(1.05) translateX(10px); }
+        .rank-name { font-size: 1.5rem; font-weight: bold; }
+        .rank-score { font-family: monospace; font-size: 2.2rem; font-weight: 900; }
+        .rank-pos { font-size: 1.8rem; color: var(--text-muted); font-weight: bold; width: 45px; text-align: center;}
+
+
+        /* --- MODERN POLISH & FULLSCREEN --- */
+        :root {
+            --shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.28);
+            --shadow-panel: 0 18px 45px rgba(0, 0, 0, 0.35);
+            --accent-default: #5ED7E8;
+        }
+        body { line-height: 1.5; }
+        button {
+            border-color: rgba(226, 232, 240, 0.32);
+            box-shadow: var(--shadow-soft);
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(0,0,0,0.34), 0 0 14px rgba(94, 215, 232, 0.18);
+        }
+        button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+            outline: 3px solid rgba(94, 215, 232, 0.3);
+            outline-offset: 3px;
+        }
+        .glass-panel {
+            padding: clamp(24px, 4vw, 38px);
+            gap: 18px;
+            border-color: rgba(255,255,255,0.08);
+            box-shadow: var(--shadow-panel);
+            backdrop-filter: blur(14px);
+        }
+        .btn-list { gap: 14px; }
+        .fullscreen-btn {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 2000;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border-radius: 14px;
+            font-size: 1.25rem;
+            letter-spacing: 0;
+            background: rgba(18, 23, 33, 0.82);
+            backdrop-filter: blur(12px);
+        }
+        .fullscreen-btn.active {
+            border-color: var(--neon-success);
+            color: var(--neon-success);
+            box-shadow: 0 0 18px rgba(57, 217, 138, 0.22);
+        }
+        .team-input-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-left: 5px solid var(--team-color);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.035);
+        }
+        .team-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--team-color);
+            box-shadow: 0 0 14px var(--team-color);
+            flex-shrink: 0;
+        }
+        .team-card {
+            box-shadow: 0 8px 22px rgba(0,0,0,0.25);
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth);
+        }
+        .team-card.active {
+            box-shadow: 0 10px 28px -8px var(--team-color), 0 0 0 1px rgba(255,255,255,0.06);
+        }
+
+    </style>
+    <link rel="stylesheet" href="nova-polish.css">
+    <link rel="stylesheet" href="nova-animations.css">
+</head>
+<body>
+
+    <audio id="think-music" src="15 minutes of the Jeopardy think music-trim (1).mp3" loop></audio>
+    <div class="bg-layer"></div>
+    <button id="fullscreen-btn" class="fullscreen-btn" onclick="toggleFullscreen()" title="Enter fullscreen" aria-label="Enter fullscreen">⛶</button>
+
+    <div id="teacher-hud" class="hud" style="display: none;">
+        <span>TEACHER OVERRIDE</span>
+        <button class="hud-adjust" onclick="overrideScores()">Adjust Scores</button>
+        <button class="danger" onclick="showLeaderboard()">End Game</button>
+    </div>
+
+    <div id="screen-lessons" class="screen active">
+        <h1>Nova Jeopardy</h1>
+        <div class="subtitle">Grade 7 Computer Science Modules</div>
+        <h2>Select a Lesson</h2>
+        <div class="glass-panel">
+            <div id="lesson-list" class="btn-list"></div>
+            <button class="gold" onclick="selectTopic('Official Year-End Review')">⭐ Official Year-End Review ⭐</button>
+            <button class="danger" style="margin-top: 15px; align-self: center;" onclick="window.location.href='NovaJeopardy.html'">Back to Main Menu</button>
+        </div>
+    </div>
+
+    <div id="screen-teams" class="screen">
+        <h2>Register Teams</h2>
+        <div class="glass-panel">
+            <div id="team-inputs" class="btn-list"></div>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 10px;">
+                <button onclick="addTeam()">+ Add Team</button>
+                <button onclick="removeTeam()" class="danger">- Remove</button>
+            </div>
+            <button class="success" style="margin-top: 20px;" onclick="finalizeTeams()">Lock Teams</button>
+            <button class="danger" style="align-self: center;" onclick="navBack()">Back</button>
+        </div>
+    </div>
+
+    <div id="screen-order" class="screen" style="justify-content: center;">
+        <h2>Turn Sequence Locked</h2>
+        <div class="glass-panel" style="background: transparent; border: none; box-shadow: none;">
+            <div id="order-display"></div>
+            <button class="primary" style="margin-top: 30px; align-self: center;" onclick="buildBoard()">Launch Arena</button>
+        </div>
+    </div>
+
+    <div id="screen-board" class="screen">
+        <div class="board-container">
+            <div class="board-header" id="board-headers"></div>
+            <div class="board-grid" id="board-tiles"></div>
+        </div>
+        <div class="scoreboard" id="scoreboard"></div>
+    </div>
+
+    <div id="screen-question" class="screen">
+        <div class="q-focus-panel" id="q-panel">
+            <div class="q-meta" id="q-meta">Category - 100 Points</div>
+            <div class="q-text" id="q-text">Question Text Here</div>
+            <div class="timer-container"><div class="timer-bar" id="t-bar"></div></div>
+            <div class="timer-text" id="t-text">90</div>
+            <div style="margin-top: 30px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button class="success" id="btn-reveal" style="display: none;" onclick="revealAnswer()">Reveal Answer</button>
+                <button id="btn-pause" onclick="toggleTimer()">Pause</button>
+                <button onclick="skipQuestion()">Skip</button>
+                <button onclick="revealAnswer()">Force Reveal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-leaderboard" class="screen" style="justify-content: center;">
+        <h1 style="color: var(--neon-gold); text-shadow: 0 0 20px rgba(255,215,0,0.4);">Final Results</h1>
+        <div class="glass-panel" id="leaderboard-container" style="border-color: var(--neon-gold); margin-bottom: 20px;"></div>
+        
+        <div style="display: flex; gap: 15px;">
+            <button class="gold" onclick="playAgainSameTeams()">Play Again (Keep Teams)</button>
+            <button class="primary" onclick="window.location.href='NovaJeopardy.html'">Change Lesson</button>
+        </div>
+    </div>
+
+    <div id="modal-judge" class="modal-overlay">
+        <div class="modal-content" style="border-color: var(--neon-accent);">
+            <h3 style="color: var(--text-muted);">Correct Answer:</h3>
+            <div id="judge-ans" style="font-size: 2rem; font-weight: bold; margin: 15px 0; color: var(--neon-accent);"></div>
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 20px 0;">
+            <h2 id="judge-prompt">Did team get it right?</h2>
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <button class="success" style="font-size: 1.5rem;" onclick="judgeAnswer(true)">YES (+<span id="judge-pts"></span>)</button>
+                <button class="danger" style="font-size: 1.5rem;" onclick="judgeAnswer(false)">NO</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-steal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Steal Opportunity</h2>
+            <p style="color: var(--text-muted); margin-bottom: 15px;">Select all teams that answered correctly, then confirm.</p>
+            <div id="steal-options" class="btn-list steal-options-grid" style="margin-bottom: 8px;"></div>
+            <div class="steal-actions">
+                <button class="success" onclick="confirmSteal()">Confirm Selected Teams</button>
+                <button class="danger" onclick="resolveSteal(null)">No One / Next Turn</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-override" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Teacher Override: Adjust Scores</h2>
+            <div id="override-inputs" class="btn-list" style="margin: 15px 0;"></div>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="success" onclick="saveOverride()">Save Changes</button>
+                <button class="danger" onclick="closeModal('modal-override')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= STATE & SETTINGS =================
+
+        const TEAM_BLUEPRINTS = [
+            { id: 0, name: 'Red', color: '#EF476F' },
+            { id: 1, name: 'Blue', color: '#4CC9F0' },
+            { id: 2, name: 'Green', color: '#06D6A0' },
+            { id: 3, name: 'Purple', color: '#B388FF' },
+            { id: 4, name: 'Orange', color: '#F59E0B' },
+            { id: 5, name: 'Gold', color: '#FDE047' }
+        ];
+        const teamColors = TEAM_BLUEPRINTS.map(team => team.color);
+        const teamNameMemory = new Map(TEAM_BLUEPRINTS.map(team => [team.id, team.name]));
+
+        function escapeHTML(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[char]));
+        }
+
+        function createTeam(id, score = 0) {
+            const blueprint = TEAM_BLUEPRINTS.find(team => team.id === id) || TEAM_BLUEPRINTS[0];
+            return { id: blueprint.id, name: teamNameMemory.get(blueprint.id) || blueprint.name, color: blueprint.color, score };
+        }
+
+        function defaultTeams() {
+            return [createTeam(0), createTeam(1)];
+        }
+
+        function syncTeamNamesFromInputs() {
+            state.teams.forEach(team => {
+                const input = document.getElementById(`tname-${team.id}`);
+                if (!input) return;
+                const name = input.value.trim() || team.name;
+                team.name = name;
+                teamNameMemory.set(team.id, name);
+            });
+        }
+
+        function nextAvailableTeamBlueprint() {
+            return TEAM_BLUEPRINTS.find(blueprint => !state.teams.some(team => team.id === blueprint.id));
+        }
+
+        function applyTeamTheme(team) {
+            document.documentElement.style.setProperty('--active-team-color', team?.color || '#5ED7E8');
+            document.body.style.setProperty('--neon-accent', team?.color || '#5ED7E8');
+        }
+
+        function resetTeamTheme() {
+            document.documentElement.style.setProperty('--active-team-color', '#5ED7E8');
+            document.body.style.removeProperty('--neon-accent');
+        }
+
+        function toggleFullscreen() {
+            try {
+                const action = document.fullscreenElement
+                    ? document.exitFullscreen?.()
+                    : document.documentElement.requestFullscreen?.();
+                if (action && typeof action.catch === 'function') action.catch(() => {});
+            } catch (error) {}
+        }
+
+        function updateFullscreenButton() {
+            const btn = document.getElementById('fullscreen-btn');
+            if (!btn) return;
+            const isFullscreen = Boolean(document.fullscreenElement);
+            btn.classList.toggle('active', isFullscreen);
+            btn.innerText = isFullscreen ? '×' : '⛶';
+            btn.title = isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen';
+            btn.setAttribute('aria-label', btn.title);
+        }
+        document.addEventListener('fullscreenchange', updateFullscreenButton);
+        window.addEventListener('DOMContentLoaded', updateFullscreenButton);
+        const g7CsModules = ["Programming Logic & Variables", "Data Models, Networks & Security"];
+        
+        let state = {
+            timerMax: 90, hardMode: false, topic: "",
+            teams: defaultTeams(), 
+            turnIdx: 0, activeQ: null, activeTile: null, time: 0, timerInt: null, isPaused: false, qCount: 0
+        };
+        
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        window.onload = () => {
+            if(localStorage.getItem('nova_timer')) state.timerMax = parseInt(localStorage.getItem('nova_timer'));
+            if(localStorage.getItem('nova_audio')) soundEnabled = localStorage.getItem('nova_audio') === 'on';
+            if(localStorage.getItem('nova_score')) state.hardMode = localStorage.getItem('nova_score') === 'hard';
+            initLessons();
+        };
+
+        // ================= AUDIO ENGINE =================
+        function getAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                try {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
+                } catch(e) { return null; }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                try { audioCtx.resume(); } catch(e) {}
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, type, duration, vol=0.1) {
+            try {
+                const ctx = getAudio();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                osc.connect(gain); gain.connect(ctx.destination);
+                gain.gain.setValueAtTime(vol, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.start(); osc.stop(ctx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        const sfx = {
+            hover: () => playTone(800, 'sine', 0.03, 0.01),
+            clack: () => playTone(200, 'square', 0.05, 0.03),
+            tileClick: () => playTone(150, 'triangle', 0.1, 0.05),
+            tick: () => playTone(1000, 'sine', 0.03, 0.02),
+            correct: () => { playTone(440, 'sine', 0.15, 0.05); setTimeout(()=>playTone(660, 'sine', 0.3, 0.05), 100); },
+            wrong: () => playTone(150, 'sawtooth', 0.3, 0.05)
+        };
+
+        document.addEventListener('mouseover', e => { try { if(e.target.tagName === 'BUTTON' || e.target.classList.contains('tile')) sfx.hover(); } catch(err) {} });
+        document.addEventListener('mousedown', e => { try { if(e.target.tagName === 'BUTTON') sfx.clack(); else if(e.target.classList.contains('tile')) sfx.tileClick(); } catch(err) {} });
+
+        // ================= GRADE 7 COMPUTER SCIENCE DATABASE =================
+        const g7CsData = {
+            "Programming Logic & Variables": {
+                categories: ["Variables", "Data Types", "Loops", "Conditionals", "Functions"],
+                questions: [
+                    { q: "What stores a value that can change in a program?", a: "Variable" },
+                    { q: "What data type stores whole numbers?", a: "Integer" },
+                    { q: "What structure repeats code?", a: "Loop" },
+                    { q: "What statement runs code based on a true or false test?", a: "Conditional" },
+                    { q: "What named block of reusable code is called?", a: "Function" },
+                    { q: "What is assigning a value?", a: "Giving a variable a value" },
+                    { q: "What data type stores true or false?", a: "Boolean" },
+                    { q: "Which loop is commonly used when the repeat count is known?", a: "For loop" },
+                    { q: "What does else handle?", a: "The false case" },
+                    { q: "Why do programmers use functions?", a: "To reuse code" },
+                    { q: "What happens when a variable is updated?", a: "Its value changes" },
+                    { q: "What data type stores text?", a: "String" },
+                    { q: "Which loop continues while a condition is true?", a: "While loop" },
+                    { q: "What operator checks equality in many languages?", a: "==" },
+                    { q: "What is a parameter?", a: "Input to a function" },
+                    { q: "How can a variable track game score?", a: "It increases or decreases points" },
+                    { q: "Why must data types match the operation?", a: "So code can process values correctly" },
+                    { q: "What is an infinite loop?", a: "A loop that never stops" },
+                    { q: "How can nested conditionals make decisions?", a: "They test one condition inside another" },
+                    { q: "What is a return value?", a: "Output from a function" },
+                    { q: "Why should variable names be descriptive?", a: "They make code easier to read" },
+                    { q: "How can type errors happen?", a: "Wrong data type is used" },
+                    { q: "How can a loop condition prevent infinite looping?", a: "It eventually becomes false" },
+                    { q: "How can Boolean expressions combine conditions?", a: "With and, or, and not" },
+                    { q: "How can functions reduce bugs?", a: "They centralize repeated logic" }
+                ]
+            },
+            "Data Models, Networks & Security": {
+                categories: ["Data Tables", "Models", "Networks", "Cybersecurity", "Ethics"],
+                questions: [
+                    { q: "What is organized data in rows and columns called?", a: "Table" },
+                    { q: "What is a simplified representation of something real?", a: "Model" },
+                    { q: "What is a device connected to a network called?", a: "Node" },
+                    { q: "What protects an account from unauthorized access?", a: "Password" },
+                    { q: "What is doing the right thing with technology called?", a: "Digital ethics" },
+                    { q: "What is a field in a data table?", a: "A column" },
+                    { q: "What is a simulation?", a: "A model that imitates a process" },
+                    { q: "What is bandwidth?", a: "Amount of data sent over time" },
+                    { q: "What is malware?", a: "Harmful software" },
+                    { q: "What is privacy?", a: "Control over personal information" },
+                    { q: "What is a record in a data table?", a: "A row" },
+                    { q: "Why can models be imperfect?", a: "They leave out some details" },
+                    { q: "What protocol helps load web pages?", a: "HTTP or HTTPS" },
+                    { q: "What is phishing?", a: "A trick to steal information" },
+                    { q: "What is bias in data?", a: "Unfair or unbalanced information" },
+                    { q: "How can filtering data help analysis?", a: "It shows only matching records" },
+                    { q: "How can models help predict outcomes?", a: "They test patterns and assumptions" },
+                    { q: "How does a router help a network?", a: "It directs data traffic" },
+                    { q: "How does encryption protect data?", a: "It makes data unreadable without a key" },
+                    { q: "Why should apps collect only needed data?", a: "To protect privacy" },
+                    { q: "Why should data be validated?", a: "To catch incorrect entries" },
+                    { q: "How can a bad model mislead people?", a: "It can produce wrong predictions" },
+                    { q: "Why do packets follow many paths online?", a: "Networks route around traffic or failure" },
+                    { q: "How can multi-factor authentication reduce risk?", a: "It requires more than one proof" },
+                    { q: "How can algorithmic bias harm users?", a: "It can create unfair results" }
+                ]
+            },
+            "Official Year-End Review": {
+                categories: ["Programming", "Logic", "Data", "Networks", "Security"],
+                questions: [
+                    { q: "What is a variable?", a: "A named stored value" },
+                    { q: "What does a conditional use?", a: "A true or false test" },
+                    { q: "What is a data table?", a: "Rows and columns of data" },
+                    { q: "What is a network?", a: "Connected devices" },
+                    { q: "What is cybersecurity?", a: "Protecting digital systems" },
+                    { q: "What is a string?", a: "Text data" },
+                    { q: "What does a loop do?", a: "Repeats code" },
+                    { q: "What is sorting?", a: "Putting data in order" },
+                    { q: "What is a router?", a: "Device that directs network traffic" },
+                    { q: "What is a strong password?", a: "Long and hard to guess" },
+                    { q: "What is a function?", a: "Reusable named code" },
+                    { q: "What does Boolean mean?", a: "True or false" },
+                    { q: "What is filtering?", a: "Showing data that matches rules" },
+                    { q: "What is latency?", a: "Delay in data travel" },
+                    { q: "What is phishing?", a: "A scam to steal information" },
+                    { q: "How can comments help code?", a: "They explain the purpose" },
+                    { q: "How can logic errors be found?", a: "By testing expected results" },
+                    { q: "Why should data be cleaned?", a: "To remove errors" },
+                    { q: "How does HTTPS improve web security?", a: "It encrypts communication" },
+                    { q: "Why should software be updated?", a: "To fix bugs and security holes" },
+                    { q: "How can decomposition help programming?", a: "It breaks a problem into smaller parts" },
+                    { q: "How can nested loops solve grid problems?", a: "They repeat rows and columns" },
+                    { q: "Why can charts reveal patterns?", a: "They make comparisons visible" },
+                    { q: "How can network redundancy help?", a: "It provides backup paths" },
+                    { q: "Why is digital consent important?", a: "People should control their data" }
+                ]
+            }
+        };
+
+        // ================= NAVIGATION & LOGIC =================
+        function nav(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if (id === 'screen-board' || id === 'screen-question') applyTeamTheme(state.teams[state.turnIdx]);
+            else resetTeamTheme();
+            getAudio?.();
+        }
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function initLessons() {
+            const list = document.getElementById('lesson-list');
+            list.innerHTML = '';
+            g7CsModules.forEach(lesson => {
+                let btn = document.createElement('button');
+                btn.innerText = lesson;
+                btn.onclick = () => selectTopic(lesson);
+                list.appendChild(btn);
+            });
+        }
+
+        function selectTopic(topic) {
+            state.topic = topic;
+            renderTeamInputs();
+            nav('screen-teams');
+        }
+
+        function renderTeamInputs() {
+            syncTeamNamesFromInputs();
+            const div = document.getElementById('team-inputs');
+            div.innerHTML = '';
+            state.teams.forEach(team => {
+                div.innerHTML += `
+                    <div class="team-input-row" style="--team-color: ${team.color};">
+                        <div class="team-dot" aria-hidden="true"></div>
+                        <input type="text" id="tname-${team.id}" value="${escapeHTML(team.name)}" aria-label="${escapeHTML(team.name)} team name">
+                    </div>
+                `;
+            });
+        }
+
+        function addTeam() {
+            syncTeamNamesFromInputs();
+            const nextTeam = nextAvailableTeamBlueprint();
+            if (!nextTeam) return;
+            state.teams.push(createTeam(nextTeam.id));
+            renderTeamInputs();
+        }
+
+        function removeTeam() {
+            syncTeamNamesFromInputs();
+            if (state.teams.length <= 2) return;
+            state.teams.pop();
+            if (state.turnIdx >= state.teams.length) state.turnIdx = 0;
+            renderTeamInputs();
+        }
+
+        function finalizeTeams() {
+            syncTeamNamesFromInputs();
+            state.teams.sort(() => Math.random() - 0.5);
+            let html = '';
+            state.teams.forEach((team, index) => {
+                html += `<div style="color:${team.color}; text-shadow: 0 0 10px ${team.color};">${index + 1}. ${escapeHTML(team.name)}</div>`;
+            });
+            document.getElementById('order-display').innerHTML = html;
+            nav('screen-order');
+        }
+
+        function getBoardData() {
+            const raw = g7CsData[state.topic] || g7CsData["Official Year-End Review"];
+            let formatted = { categories: raw.categories, questions: [] };
+            const diffs = [10, 20, 40, 60, 100];
+            let idx = 0;
+            for(let r=0; r<5; r++) { 
+                for(let c=0; c<5; c++) { 
+                    formatted.questions.push({
+                        cat: raw.categories[c], pts: diffs[r],
+                        q: raw.questions[idx].q, a: raw.questions[idx].a
+                    });
+                    idx++;
+                }
+            }
+            return formatted;
+        }
+
+        function buildBoard() {
+            const db = getBoardData();
+            document.getElementById('teacher-hud').style.display = 'flex';
+            
+            const headDiv = document.getElementById('board-headers');
+            headDiv.innerHTML = db.categories.map(c => `<div class="cat-title">${c}</div>`).join('');
+            
+            const gridDiv = document.getElementById('board-tiles');
+            gridDiv.innerHTML = '';
+            
+            for(let r=0; r<5; r++) {
+                for(let c=0; c<5; c++) {
+                    const correctIdx = (r * 5) + c; 
+                    const qData = db.questions[correctIdx];
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.innerText = qData.pts;
+                    tile.onclick = () => {
+                        if(tile.classList.contains('used')) return;
+                        openQuestion(tile, qData);
+                    };
+                    gridDiv.appendChild(tile);
+                }
+            }
+            updateScoreboard();
+            nav('screen-board');
+        }
+
+        function updateScoreboard() {
+            applyTeamTheme(state.teams[state.turnIdx]);
+            const sb = document.getElementById('scoreboard');
+            sb.innerHTML = '';
+            state.teams.forEach((t, i) => {
+                const isActive = (i === state.turnIdx);
+                sb.innerHTML += `
+                    <div class="team-card ${isActive ? 'active' : ''}" style="--team-color: ${t.color}">
+                        <div class="team-name">${escapeHTML(t.name)}</div>
+                        <div class="team-score" id="score-${i}">${t.score}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function openQuestion(tileElement, qData) {
+            state.activeTile = tileElement;
+            state.activeQ = qData;
+            const curTeam = state.teams[state.turnIdx];
+
+            document.getElementById('q-meta').innerHTML = `${escapeHTML(qData.cat)} - ${qData.pts} PTS <br><span style="color:${curTeam.color};">Answering: ${escapeHTML(curTeam.name)}</span>`;
+            document.getElementById('q-text').innerText = qData.q;
+            document.getElementById('btn-reveal').style.display = 'none';
+            document.getElementById('btn-pause').innerText = "Pause";
+            
+            const panel = document.getElementById('q-panel');
+            applyTeamTheme(curTeam);
+            panel.style.setProperty('--team-color', curTeam.color);
+            panel.classList.remove('open');
+            
+            nav('screen-question');
+            setTimeout(() => { panel.classList.add('open'); startTimer(); }, 50);
+        }
+
+        function startTimer() {
+            clearInterval(state.timerInt);
+            state.time = state.timerMax;
+            state.isPaused = false;
+            updateTimerUI();
+            
+            const bgMusic = document.getElementById('think-music');
+            if (soundEnabled && bgMusic) {
+                bgMusic.volume = 0.4;
+                bgMusic.currentTime = 0;
+                bgMusic.play().catch(e => console.warn(e));
+            }
+            
+            state.timerInt = setInterval(() => {
+                if(!state.isPaused) {
+                    state.time--;
+                    updateTimerUI();
+                    if(state.time <= 0) {
+                        clearInterval(state.timerInt);
+                        sfx.wrong();
+                        if(bgMusic) bgMusic.pause();
+                        document.getElementById('btn-reveal').style.display = 'inline-block';
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const bar = document.getElementById('t-bar');
+            const txt = document.getElementById('t-text');
+            const pct = (state.time / state.timerMax) * 100;
+            bar.style.width = `${pct}%`;
+            txt.innerText = state.time;
+            if(pct > 50) bar.style.background = 'var(--neon-success)';
+            else if(pct > 25) bar.style.background = 'var(--neon-accent)';
+            else bar.style.background = 'var(--neon-alert)';
+        }
+
+        function toggleTimer() {
+            state.isPaused = !state.isPaused;
+            document.getElementById('btn-pause').innerText = state.isPaused ? "Resume" : "Pause";
+            const bgMusic = document.getElementById('think-music');
+            if (state.isPaused && bgMusic) {
+                bgMusic.pause();
+            } else if (soundEnabled && bgMusic) {
+                bgMusic.play();
+            }
+        }
+
+        function revealAnswer() {
+            clearInterval(state.timerInt);
+            const bgMusic = document.getElementById('think-music');
+            if(bgMusic) bgMusic.pause(); 
+            
+            const curTeam = state.teams[state.turnIdx];
+            document.getElementById('judge-ans').innerText = state.activeQ.a;
+            document.getElementById('judge-prompt').innerText = `Did ${curTeam.name} get it correct?`;
+            document.getElementById('judge-pts').innerText = state.activeQ.pts;
+            openModal('modal-judge');
+        }
+
+        function skipQuestion() {
+            clearInterval(state.timerInt);
+            const bgMusic = document.getElementById('think-music');
+            if(bgMusic) bgMusic.pause();
+            closeActiveTile();
+            advanceTurn();
+        }
+
+        function judgeAnswer(isCorrect) {
+            closeModal('modal-judge');
+            const ct = state.turnIdx;
+            
+            if(isCorrect) {
+                sfx.correct();
+                state.teams[ct].score += state.activeQ.pts;
+                setTimeout(() => { closeActiveTile(); advanceTurn(); }, 500);
+            } else {
+                sfx.wrong();
+                if(state.hardMode) state.teams[ct].score -= state.activeQ.pts;
+                updateScoreboard();
+                
+                buildStealOptions('steal-options', state.teams, ct);
+                openModal('modal-steal');
+            }
+        }
+
+        function confirmSteal() {
+            const selected = Array.from(novaStealSelection || []);
+            closeModal('modal-steal');
+            resetStealSelection();
+            if (selected.length) {
+                sfx.correct();
+                selected.forEach(idx => { state.teams[idx].score += state.activeQ.pts; });
+                updateScoreboard();
+                setTimeout(() => { closeActiveTile(); advanceTurn(); }, 500);
+            } else {
+                closeActiveTile();
+                advanceTurn();
+            }
+        }
+
+        function resolveSteal(teamIdx) {
+            closeModal('modal-steal');
+            resetStealSelection();
+            if(teamIdx !== null) {
+                sfx.correct();
+                state.teams[teamIdx].score += state.activeQ.pts;
+                updateScoreboard();
+                setTimeout(() => { closeActiveTile(); advanceTurn(); }, 500);
+            } else {
+                closeActiveTile(); advanceTurn();
+            }
+        }
+
+        function closeActiveTile() {
+            if(state.activeTile) state.activeTile.classList.add('used');
+            document.getElementById('q-panel').classList.remove('open');
+        }
+
+        function advanceTurn() {
+            state.turnIdx = (state.turnIdx + 1) % state.teams.length;
+            updateScoreboard();
+            nav('screen-board');
+        }
+
+        function overrideScores() {
+            const div = document.getElementById('override-inputs');
+            div.innerHTML = '';
+            state.teams.forEach((t, i) => {
+                div.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:${t.color}; font-weight:bold; font-size:1.1rem;">${escapeHTML(t.name)}</span>
+                        <input type="number" id="ovr-s-${i}" value="${t.score}" style="width:80px; text-align:center;">
+                    </div>
+                `;
+            });
+            openModal('modal-override');
+        }
+
+        function saveOverride() {
+            state.teams.forEach((t, i) => {
+                const val = parseInt(document.getElementById(`ovr-s-${i}`).value);
+                if(!isNaN(val)) t.score = val;
+            });
+            updateScoreboard();
+            closeModal('modal-override');
+        }
+
+        function showLeaderboard() {
+            let sortedTeams = [...state.teams].sort((a, b) => b.score - a.score);
+            let html = '';
+            sortedTeams.forEach((t, i) => {
+                let rankClass = i === 0 ? 'rank-1' : '';
+                let rankTrophy = `#${i + 1}`;
+                let textColor = i === 0 ? 'var(--neon-gold)' : t.color;
+                let scoreColor = i === 0 ? 'var(--neon-gold)' : '#fff';
+                
+                html += `
+                    <div class="rank-row ${rankClass}" style="--team-color: ${t.color};">
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <div class="rank-pos">${rankTrophy}</div>
+                            <div class="rank-name" style="color: ${textColor}">${escapeHTML(t.name)}</div>
+                        </div>
+                        <div class="rank-score" style="color: ${scoreColor}">${t.score}</div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('leaderboard-container').innerHTML = html;
+            document.getElementById('teacher-hud').style.display = 'none'; 
+            nav('screen-leaderboard');
+            
+            if(soundEnabled) {
+                setTimeout(() => { playTone(523.25, 'sine', 0.2, 0.1); }, 0);
+                setTimeout(() => { playTone(659.25, 'sine', 0.2, 0.1); }, 200);
+                setTimeout(() => { playTone(783.99, 'sine', 0.4, 0.1); }, 400);
+                setTimeout(() => { playTone(1046.50, 'sine', 0.8, 0.15); }, 600);
+            }
+        }
+
+        function playAgainSameTeams() {
+            state.teams.forEach(t => t.score = 0);
+            state.turnIdx = 0;
+            state.qCount = 0;
+            state.activeQ = null;
+            state.activeTile = null;
+            clearInterval(state.timerInt);
+            document.getElementById('teacher-hud').style.display = 'none';
+            nav('screen-lessons');
+        }
+
+    </script>
+    <script src="nova-polish.js"></script>
+    <script src="nova-core.js"></script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+/* Nova Jeopardy — motion system (loads after nova-polish.css) */
+
+@media (prefers-reduced-motion: no-preference) {
+    .screen {
+        transition:
+            opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+            transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+            filter 0.38s ease !important;
+        transform: translateY(14px) scale(0.985) !important;
+        opacity: 0;
+        filter: blur(4px);
+    }
+
+    .screen.active {
+        transform: translateY(0) scale(1) !important;
+        opacity: 1 !important;
+        filter: blur(0) !important;
+    }
+
+    /* Note page scrolls a lot — skip blur/transform (major lag source) */
+    #screen-note.screen,
+    #screen-note.screen.active {
+        filter: none !important;
+        transform: none !important;
+        transition: opacity 0.2s ease !important;
+    }
+
+    .screen.nova-exiting {
+        transform: translateY(-10px) scale(0.99) !important;
+        opacity: 0 !important;
+        filter: blur(3px) !important;
+    }
+
+    .modal-overlay {
+        transition: opacity 0.28s ease, backdrop-filter 0.28s ease !important;
+        backdrop-filter: blur(0);
+    }
+
+    .modal-overlay.active {
+        backdrop-filter: blur(6px);
+    }
+
+    .modal-overlay .modal-content {
+        transition:
+            transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1),
+            opacity 0.28s ease !important;
+        transform: translateY(18px) scale(0.94) !important;
+        opacity: 0;
+    }
+
+    .modal-overlay.active .modal-content {
+        transform: translateY(0) scale(1) !important;
+        opacity: 1 !important;
+    }
+
+    .grade-panel {
+        animation: novaPanelIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes novaPanelIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grade-tab.active {
+        animation: novaTabPulse 0.45s ease;
+    }
+
+    @keyframes novaTabPulse {
+        0% { box-shadow: 0 0 0 rgba(94, 215, 232, 0); }
+        50% { box-shadow: 0 0 22px rgba(94, 215, 232, 0.35); }
+        100% { box-shadow: 0 0 16px rgba(94, 215, 232, 0.15); }
+    }
+
+    button,
+    .social-pill,
+    .tile,
+    .team-card,
+    .lesson-card,
+    .rank-row {
+        transition:
+            transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 0.16s ease,
+            border-color 0.16s ease,
+            background 0.16s ease,
+            opacity 0.16s ease !important;
+    }
+
+    button:active,
+    .social-pill:active {
+        transform: scale(0.97) !important;
+    }
+
+    .tile:not(.used):hover {
+        animation: novaTileFloat 0.55s ease infinite alternate;
+    }
+
+    @keyframes novaTileFloat {
+        from { transform: translateY(-2px) scale(1.02); }
+        to { transform: translateY(-6px) scale(1.03); }
+    }
+
+    .team-card.active {
+        animation: novaTeamGlow 0.5s ease;
+    }
+
+    @keyframes novaTeamGlow {
+        0% { box-shadow: 0 0 0 var(--team-color); }
+        60% { box-shadow: 0 0 28px var(--team-color); }
+        100% { box-shadow: 0 10px 28px -8px var(--team-color); }
+    }
+
+    .nova-stagger-in {
+        animation: novaStaggerIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    @keyframes novaStaggerIn {
+        from { opacity: 0; transform: translateY(12px) scale(0.96); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .nova-pop-in {
+        animation: novaPopIn 0.38s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+
+    @keyframes novaPopIn {
+        from { opacity: 0; transform: scale(0.88); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    .q-focus-panel {
+        transition: transform 0.38s cubic-bezier(0.34, 1.25, 0.64, 1), opacity 0.28s ease !important;
+    }
+
+    .timer-bar {
+        transition: width 1s linear, background 0.35s ease !important;
+    }
+
+    .steal-option {
+        position: relative;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease !important;
+    }
+
+    .steal-option.selected {
+        background: rgba(57, 217, 138, 0.18) !important;
+        box-shadow: 0 0 0 2px rgba(57, 217, 138, 0.55), 0 0 18px rgba(57, 217, 138, 0.25) !important;
+        transform: scale(1.03) !important;
+        animation: novaStealSelect 0.35s ease;
+    }
+
+    @keyframes novaStealSelect {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.06); }
+        100% { transform: scale(1.03); }
+    }
+
+    .steal-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 14px;
+    }
+
+    .steal-actions button {
+        flex: 1 1 180px;
+    }
+
+    #lesson-list button,
+    #custom-lesson-list .lesson-card,
+    .subject-grid button {
+        animation: novaStaggerIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .social-pill:hover .social-icon svg {
+        transform: scale(1.06);
+    }
+
+    #screen-note .social-pill:hover .social-icon svg {
+        transform: none;
+    }
+
+    .social-icon svg {
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .screen,
+    .modal-overlay,
+    .modal-content,
+    button,
+    .tile {
+        transition-duration: 0.001ms !important;
+        animation: none !important;
+    }
+}
+
+.social-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.social-icon svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
+.social-pill.social-discord-server {
+    border-color: rgba(88, 101, 242, 0.45);
+    background: rgba(88, 101, 242, 0.1);
+}
+
+.social-pill.social-discord-server:hover {
+    border-color: #5865f2;
+    box-shadow: 0 0 20px rgba(88, 101, 242, 0.28);
+}
+
+.social-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    width: 100%;
+    max-width: 760px;
+    margin: 30px auto 22px;
+}
+
+.social-section-label {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-top: 4px;
+}

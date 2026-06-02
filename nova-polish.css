@@ -1,0 +1,490 @@
+:root {
+    --nova-surface: rgba(15, 23, 42, 0.94);
+    --nova-surface-strong: #111827;
+    --nova-border: rgba(226, 232, 240, 0.18);
+    --nova-border-strong: rgba(94, 215, 232, 0.5);
+    --nova-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+    --nova-shadow-light: 0 8px 18px rgba(0, 0, 0, 0.22);
+}
+
+html {
+    background: #0b111b;
+    scroll-behavior: smooth;
+}
+
+body {
+    background: #0b111b;
+    line-height: 1.45;
+}
+
+.bg-layer {
+    background:
+        linear-gradient(135deg, rgba(8, 13, 22, 0.98), rgba(17, 24, 39, 0.96) 52%, rgba(6, 17, 28, 0.98)),
+        radial-gradient(circle at 18% 22%, rgba(94, 215, 232, 0.09), transparent 34%),
+        radial-gradient(circle at 82% 78%, rgba(245, 197, 66, 0.08), transparent 32%) !important;
+}
+
+.screen {
+    padding: clamp(18px, 3vh, 34px) 22px !important;
+    scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+    transform: none !important;
+    transition: opacity 0.18s ease, visibility 0s 0.18s !important;
+}
+
+.screen.active {
+    transform: none !important;
+    transition: opacity 0.18s ease, visibility 0s 0s !important;
+}
+
+h1 {
+    letter-spacing: 0 !important;
+}
+
+h2,
+h3,
+.subtitle {
+    letter-spacing: 0 !important;
+}
+
+button {
+    min-height: 44px;
+    border-radius: 14px !important;
+    padding: 10px 22px !important;
+    font-size: 1rem !important;
+    line-height: 1.15;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    border-color: var(--nova-border) !important;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.96)) !important;
+    box-shadow: var(--nova-shadow-light) !important;
+    transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease !important;
+}
+
+button:hover {
+    transform: translateY(-1px) !important;
+    border-color: var(--nova-border-strong) !important;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28) !important;
+}
+
+button:active {
+    transform: translateY(0) !important;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+a:focus-visible {
+    outline: 3px solid rgba(94, 215, 232, 0.42) !important;
+    outline-offset: 3px;
+}
+
+button.primary {
+    min-height: 54px;
+    padding: 13px 30px !important;
+    font-size: 1.22rem !important;
+    border-color: rgba(94, 215, 232, 0.64) !important;
+    color: var(--neon-accent) !important;
+}
+
+button.success {
+    border-color: rgba(57, 217, 138, 0.58) !important;
+}
+
+button.danger {
+    border-color: rgba(239, 71, 111, 0.58) !important;
+}
+
+button.gold,
+button.gold-btn {
+    border-color: rgba(245, 197, 66, 0.66) !important;
+    color: var(--neon-gold) !important;
+}
+
+.glass-panel,
+.modal-content,
+.nova-note-panel,
+.fullscreen-btn,
+.hud {
+    backdrop-filter: none !important;
+}
+
+.glass-panel {
+    background: var(--nova-surface) !important;
+    border: 1px solid var(--nova-border) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--nova-shadow) !important;
+    gap: 16px !important;
+}
+
+.modal-content {
+    background: var(--nova-surface-strong) !important;
+    border: 1px solid var(--nova-border) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--nova-shadow) !important;
+}
+
+.btn-grid {
+    gap: 12px !important;
+}
+
+.btn-grid button {
+    min-height: 70px;
+    padding: 16px 14px !important;
+    font-size: 1.12rem !important;
+}
+
+.btn-list {
+    gap: 10px !important;
+}
+
+.wide-action {
+    padding: 12px 24px !important;
+    font-size: 1.08rem !important;
+}
+
+#screen-start .main-actions {
+    gap: 10px !important;
+    width: min(100%, 360px) !important;
+}
+
+#screen-start .main-actions button {
+    width: 100%;
+}
+
+#screen-start .main-actions button.primary {
+    min-height: 58px;
+    font-size: 1.34rem !important;
+}
+
+.terms-btn,
+.hud button,
+.lesson-card button,
+.custom-topbar button,
+#screen-custom-question button,
+#screen-question button,
+.settings-actions button {
+    min-height: 38px;
+    padding: 8px 14px !important;
+    font-size: 0.88rem !important;
+    border-radius: 12px !important;
+}
+
+.fullscreen-btn {
+    width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+}
+
+.team-input-row {
+    padding: 8px 10px !important;
+}
+
+.team-dot {
+    width: 18px !important;
+    height: 18px !important;
+}
+
+input[type="text"],
+input[type="number"],
+textarea,
+select {
+    min-height: 42px;
+    border-radius: 12px !important;
+    border-color: var(--nova-border) !important;
+    background: rgba(3, 7, 18, 0.55) !important;
+}
+
+#screen-lessons {
+    justify-content: flex-start !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+    padding: clamp(12px, 2.2vh, 24px) clamp(16px, 3vw, 24px) !important;
+}
+
+#screen-lessons h1 {
+    font-size: clamp(2.4rem, 4.4vw, 4.6rem) !important;
+    margin-bottom: 2px !important;
+    flex-shrink: 0;
+}
+
+#screen-lessons .subtitle {
+    margin-bottom: 10px !important;
+    flex-shrink: 0;
+}
+
+#screen-lessons h2 {
+    margin-bottom: 12px !important;
+    flex-shrink: 0;
+}
+
+#screen-lessons .glass-panel {
+    max-width: 900px !important;
+    width: min(900px, 100%) !important;
+    margin: 0 auto !important;
+    padding: clamp(18px, 2.8vw, 26px) !important;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+#lesson-list {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    max-width: none !important;
+    width: 100%;
+    gap: 12px !important;
+}
+
+#lesson-list button {
+    min-height: 62px;
+    padding: 14px 16px !important;
+    text-align: left;
+    font-size: 1.03rem !important;
+    line-height: 1.2;
+}
+
+#screen-lessons button.gold {
+    width: 100%;
+    margin-top: 2px !important;
+    min-height: 54px;
+    padding: 13px 16px !important;
+    font-size: 1.03rem !important;
+}
+
+#screen-lessons button.danger {
+    margin-top: 4px !important;
+    align-self: center;
+}
+
+.board-container {
+    gap: 8px !important;
+}
+
+.cat-title {
+    border-radius: 10px !important;
+    min-height: 56px !important;
+}
+
+.tile {
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease, transform 0.12s ease !important;
+}
+
+.tile:hover {
+    transform: translateY(-2px) !important;
+}
+
+.team-card {
+    border-radius: 12px !important;
+    padding: 8px 12px !important;
+    min-width: 118px !important;
+    box-shadow: none !important;
+}
+
+.team-card.active {
+    transform: scale(1.02) !important;
+}
+
+.rank-row {
+    border-radius: 12px !important;
+    padding: 12px 16px !important;
+}
+
+.rank-row:hover,
+.rank-1:hover {
+    transform: none !important;
+}
+
+.q-focus-panel {
+    border-radius: 18px !important;
+    box-shadow: var(--nova-shadow) !important;
+    transition: opacity 0.18s ease, transform 0.18s ease !important;
+}
+
+.q-focus-panel.open {
+    transform: scale(1) !important;
+}
+
+.timer-container {
+    height: 10px !important;
+}
+
+.timer-bar {
+    will-change: width;
+}
+
+.nova-note-panel {
+    background: var(--nova-surface) !important;
+    border: 1px solid var(--nova-border) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.24) !important;
+}
+
+.nova-note-body {
+    font-size: 1.05rem !important;
+    line-height: 1.65 !important;
+}
+
+.social-pill {
+    box-shadow: none !important;
+    border-radius: 12px !important;
+}
+
+#modal-settings .settings-modal {
+    width: min(780px, 94vw) !important;
+    max-width: 780px !important;
+    padding: 0 !important;
+    text-align: left !important;
+    overflow: hidden;
+}
+
+.settings-header {
+    padding: 24px 26px 18px;
+    border-bottom: 1px solid var(--nova-border);
+    background: rgba(94, 215, 232, 0.08);
+}
+
+.settings-header h2 {
+    margin: 0 0 6px !important;
+    text-align: left !important;
+}
+
+.settings-header p {
+    color: var(--text-muted);
+    margin: 0;
+    font-size: 1rem;
+}
+
+.settings-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 20px 24px 12px;
+}
+
+.setting-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--nova-border);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.setting-card label {
+    width: auto !important;
+    color: var(--text-main);
+    font-size: 0.94rem;
+    font-weight: 800;
+}
+
+.setting-card small {
+    color: var(--text-muted);
+    line-height: 1.3;
+}
+
+.setting-card input,
+.setting-card select {
+    width: 100% !important;
+    text-align: left !important;
+}
+
+.settings-summary {
+    margin: 6px 24px 0;
+    padding: 14px 16px;
+    border: 1px solid rgba(57, 217, 138, 0.28);
+    border-radius: 14px;
+    background: rgba(57, 217, 138, 0.08);
+}
+
+.settings-summary span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+}
+
+.settings-summary strong {
+    color: var(--text-main);
+    font-size: 1.08rem;
+}
+
+.settings-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 18px 24px 24px;
+}
+
+.settings-actions button {
+    width: auto !important;
+}
+
+#screen-your-lessons .glass-panel,
+#screen-custom-builder .board-container {
+    max-width: 1000px !important;
+}
+
+#screen-subjects,
+#screen-your-lessons,
+#screen-specials {
+    justify-content: flex-start !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+}
+
+#screen-subjects .subject-grid button,
+#screen-specials .subject-grid button {
+    min-height: 54px;
+    padding: 12px 14px !important;
+    font-size: 0.98rem !important;
+}
+
+#screen-subjects .grade-tab,
+#screen-subjects .modules-footer button,
+#screen-your-lessons .lessons-toolbar button,
+#screen-specials .modules-footer button {
+    min-height: 42px;
+}
+
+.lesson-card {
+    border-radius: 14px !important;
+    padding: 12px !important;
+}
+
+@media (max-width: 760px) {
+    .settings-grid,
+    #lesson-list {
+        grid-template-columns: 1fr;
+    }
+
+    .settings-actions {
+        flex-direction: column;
+    }
+
+    .settings-actions button {
+        width: 100% !important;
+    }
+
+    .btn-grid button,
+    #lesson-list button {
+        min-height: 54px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.001ms !important;
+    }
+}

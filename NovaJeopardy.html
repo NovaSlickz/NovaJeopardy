@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Jeopardy - Main Menu</title>
+    <style>
+        /* --- VISUAL STYLE & COLOR SYSTEM --- */
+        :root {
+            --bg-base: #0B0E14;
+            --bg-panel: rgba(22, 27, 38, 0.88);
+            --bg-glass: rgba(18, 23, 33, 0.78);
+            --text-main: #E2E8F0;
+            --text-muted: #94A3B8;
+            --neon-accent: #5ED7E8;
+            --neon-alert: #EF476F;
+            --neon-success: #39D98A;
+            --neon-gold: #F5C542;
+            --radius-lg: 24px;
+            --radius-pill: 50px;
+            --font-main: 'Segoe UI', system-ui, sans-serif;
+            --transition-fast: 0.1s ease-out;
+            --transition-smooth: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; font-family: var(--font-main); }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            overflow: hidden; 
+            width: 100vw; height: 100vh;
+            display: flex; flex-direction: column;
+        }
+
+        /* --- ANIMATED BACKGROUND --- */
+        .bg-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; pointer-events: none;
+            background: radial-gradient(circle at 20% 50%, rgba(0, 240, 255, 0.05), transparent 50%),
+                        radial-gradient(circle at 80% 30%, rgba(138, 43, 226, 0.05), transparent 50%);
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 4vh 20px; overflow-y: auto; overflow-x: hidden;
+            opacity: 0; transform: translateY(15px);
+            visibility: hidden; pointer-events: none; z-index: 1;
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), visibility 0s var(--transition-smooth);
+        }
+        .screen.active {
+            opacity: 1; transform: translateY(0);
+            visibility: visible; pointer-events: auto; z-index: 10;
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), visibility 0s 0s;
+        }
+
+        h1 { font-size: clamp(3rem, 6vw, 6rem); font-weight: 900; letter-spacing: 4px; text-transform: uppercase; text-shadow: 0 0 15px rgba(0, 240, 255, 0.4); margin-bottom: 10px; text-align: center; }
+        .subtitle { font-size: 1.5rem; color: var(--text-muted); letter-spacing: 5px; margin-bottom: 40px; text-transform: uppercase; }
+        h2 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; color: var(--neon-accent); margin-bottom: 30px; text-align: center; }
+        h3 { font-size: 1.5rem; color: var(--text-main); margin-bottom: 15px; text-transform: uppercase; letter-spacing: 2px; text-align: center;}
+        
+        /* --- BUTTONS --- */
+        button {
+            background: var(--bg-panel); color: var(--text-main);
+            border: 2px solid var(--text-muted); border-radius: var(--radius-pill);
+            padding: 15px 40px; font-size: 1.2rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;
+            cursor: pointer; position: relative;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+        }
+        button:hover { border-color: var(--neon-accent); transform: scale(1.03) translateY(-2px); color: white; box-shadow: 0 0 15px rgba(0, 240, 255, 0.3); }
+        button:active { transform: scale(0.97); }
+        
+        button.primary { font-size: 1.8rem; padding: 20px 60px; border-color: var(--neon-accent); color: var(--neon-accent); }
+        button.primary:hover { background: rgba(0, 240, 255, 0.1); }
+
+        button.gold-btn { border-color: var(--neon-gold); color: var(--neon-gold); }
+        button.gold-btn:hover { background: rgba(255, 215, 0, 0.1); border-color: var(--neon-gold); color: #fff; box-shadow: 0 0 20px rgba(255, 215, 0, 0.4); }
+        
+        button.danger { border-color: var(--neon-alert); color: #fff; }
+        button.danger:hover { background: rgba(255, 0, 60, 0.2); }
+        
+        button.success { border-color: var(--neon-success); color: #fff; }
+        button.success:hover { background: rgba(0, 255, 102, 0.2); }
+
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; max-width: 800px; margin: 0 auto; }
+        .btn-grid button { padding: 30px 20px; font-size: 1.5rem; border-color: rgba(255,255,255,0.2); }
+        .btn-grid button:hover { border-color: var(--neon-accent); color: var(--neon-accent); }
+
+        /* --- GLASS PANELS --- */
+        .glass-panel {
+            background: var(--bg-glass); border: 1px solid rgba(255,255,255,0.05);
+            border-radius: var(--radius-lg); padding: 40px; 
+            display: flex; flex-direction: column; gap: 20px;
+            width: 100%; max-width: 900px; margin: 0 auto; box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+
+        /* --- MODALS --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); 
+            display: flex; align-items: center; justify-content: center; z-index: 1000;
+            opacity: 0; pointer-events: none; transition: opacity var(--transition-smooth);
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-content {
+            background: var(--bg-panel); border: 1px solid var(--text-muted); border-radius: var(--radius-lg);
+            padding: 30px; text-align: center; transform: translateY(20px); transition: transform var(--transition-smooth);
+            width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+
+        input[type="number"], select {
+            background: rgba(0,0,0,0.5); color: #fff; border: 1px solid var(--text-muted);
+            padding: 10px 15px; border-radius: var(--radius-pill); font-size: 1.1rem; outline: none; width: 100%;
+        }
+        input:focus, select:focus { border-color: var(--neon-accent); }
+        .setting-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; text-align: left;}
+        .setting-row label { flex-shrink: 0; width: 55%; font-weight: bold; font-size: 1rem;}
+        .setting-row input, .setting-row select { width: 45%; text-align: center;}
+
+        /* Terms Box */
+        .terms-box {
+            text-align: left; font-size: 0.95rem; color: var(--text-muted); 
+            background: rgba(0,0,0,0.5); padding: 15px; border-radius: 12px; 
+            max-height: 200px; overflow-y: auto; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .terms-box p { margin-bottom: 10px; line-height: 1.4; }
+        
+        .terms-btn {
+            position: absolute; bottom: 20px; right: 20px; font-size: 0.8rem; padding: 8px 15px; 
+            border-color: rgba(255,255,255,0.2); background: transparent; color: var(--text-muted); box-shadow: none;
+        }
+        .terms-btn:hover { border-color: var(--neon-accent); color: white; }
+
+        /* --- YOUR LESSONS --- */
+        .btn-list { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 700px; margin: 0 auto; }
+        .lesson-card {
+            background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px; padding: 14px; display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center;
+        }
+        .lesson-title { font-size: 1.2rem; font-weight: 800; color: var(--text-main); overflow-wrap: anywhere; }
+        .lesson-card button { padding: 10px 18px; font-size: 0.9rem; }
+        .empty-state { color: var(--text-muted); text-align: center; padding: 25px; border: 1px dashed rgba(255,255,255,0.15); border-radius: 16px; }
+
+        .custom-topbar {
+            width: 95%; max-width: 1400px; display: grid; grid-template-columns: minmax(220px, 1fr) auto auto auto;
+            gap: 10px; align-items: center; margin: 0 auto 15px;
+        }
+        .custom-topbar input {
+            background: rgba(0,0,0,0.5); color: #fff; border: 1px solid var(--text-muted);
+            padding: 13px 16px; border-radius: var(--radius-pill); font-size: 1.1rem; outline: none; width: 100%;
+        }
+        .custom-topbar input:focus { border-color: var(--neon-accent); }
+
+        input[type="text"], textarea {
+            background: rgba(0,0,0,0.5); color: #fff; border: 1px solid var(--text-muted);
+            padding: 10px 15px; border-radius: 18px; font-size: 1.05rem; outline: none; width: 100%;
+        }
+        textarea { min-height: 110px; resize: vertical; user-select: text; }
+        input, textarea { user-select: text; }
+        textarea:focus, input[type="text"]:focus { border-color: var(--neon-accent); }
+        .field-stack { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+        .field-stack label { color: var(--text-muted); font-size: 0.9rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        .option-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        /* --- EMBEDDED CUSTOM GAME BOARD --- */
+        .game-screen { justify-content: flex-start; }
+        .board-container { width: 95%; max-width: 1400px; height: 70vh; display: flex; flex-direction: column; gap: 10px; margin: 0 auto; }
+        .board-header { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+        .cat-title {
+            background: var(--bg-glass); border: 2px solid rgba(0, 240, 255, 0.2); border-top: 3px solid var(--neon-accent);
+            border-radius: 8px; padding: 10px 5px; text-align: center; font-weight: bold;
+            font-size: clamp(0.8rem, 1.2vw, 1.1rem); display: flex; align-items: center; justify-content: center;
+            min-height: 62px; overflow-wrap: anywhere;
+        }
+        .cat-title.editable { cursor: pointer; color: var(--neon-accent); }
+        .cat-title.editable:hover { color: #fff; box-shadow: 0 0 15px rgba(0, 240, 255, 0.25); }
+        .board-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 10px; flex-grow: 1; }
+        .tile {
+            background: #151A22; border: 1px solid rgba(0, 240, 255, 0.2); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px;
+            font-size: clamp(1.5rem, 3vw, 2.5rem); font-weight: 900; color: var(--neon-accent);
+            cursor: pointer; transition: transform 0.1s, border-color 0.1s; min-height: 75px;
+        }
+        .tile small { color: var(--text-muted); font-size: 0.7rem; letter-spacing: 1px; text-transform: uppercase; }
+        .tile:hover { transform: translate3d(0, -5px, 0) scale(1.02); border-color: var(--neon-accent); color: #fff; z-index: 10; }
+        .tile.filled { border-color: var(--neon-success); color: var(--neon-success); }
+        .tile.used { opacity: 0.1; pointer-events: none; transform: scale(0.98); }
+
+        .scoreboard { display: flex; gap: 10px; justify-content: center; width: 100%; margin-top: 10px; flex-wrap: wrap; }
+        .team-card {
+            background: var(--bg-panel); border-radius: 16px; padding: 10px 15px;
+            display: flex; flex-direction: column; align-items: center; min-width: 130px;
+            border-bottom: 4px solid var(--team-color, #fff);
+            opacity: 0.5; transform: scale(0.95); transition: opacity var(--transition-smooth);
+        }
+        .team-card.active { opacity: 1; transform: scale(1.05); border: 2px solid var(--team-color); box-shadow: 0 5px 15px -5px var(--team-color); }
+        .team-name { font-size: 1rem; font-weight: bold; color: var(--text-muted); }
+        .team-card.active .team-name { color: #fff; }
+        .team-score { font-size: 1.8rem; font-weight: 900; color: #fff; font-family: monospace; }
+
+        #screen-custom-question { background: rgba(5,8,12,0.98); z-index: 100; justify-content: center; }
+        .q-focus-panel {
+            width: 90%; max-width: 1000px; padding: 40px; text-align: center;
+            background: #11151D; border: 2px solid var(--team-color, var(--neon-accent)); border-radius: var(--radius-lg);
+            transform: scale(0.9); opacity: 0; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s;
+        }
+        .q-focus-panel.open { transform: scale(1); opacity: 1; }
+        .q-meta { font-size: 1.2rem; color: var(--text-muted); margin-bottom: 15px; letter-spacing: 2px; text-transform: uppercase; }
+        .q-text { font-size: clamp(1.8rem, 3.5vw, 3rem); font-weight: 700; line-height: 1.3; margin-bottom: 30px; overflow-wrap: anywhere; }
+        .timer-container { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin: 20px 0; }
+        .timer-bar { height: 100%; width: 100%; background: var(--neon-success); transition: width 1s linear, background 0.3s; }
+        .timer-text { font-family: monospace; font-size: 2.5rem; font-weight: 900; }
+
+        .hud {
+            position: fixed; bottom: 15px; right: 15px; background: var(--bg-glass);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-pill); padding: 8px 15px;
+            display: flex; gap: 10px; z-index: 500; align-items: center; opacity: 0.3; transition: opacity 0.2s;
+        }
+        .hud:hover { opacity: 1; }
+        .hud span { font-size: 0.8rem; color: var(--neon-alert); font-weight: bold; margin-right: 10px; }
+        .hud button { padding: 6px 12px; font-size: 0.8rem; border-radius: var(--radius-pill); }
+        .hud-adjust { border-color: var(--neon-gold); color: var(--neon-gold); }
+        .hud-adjust:hover { background: rgba(255,215,0,0.1); }
+
+        .rank-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0,0,0,0.4); padding: 15px 20px; border-radius: 12px;
+            margin-bottom: 12px; border-left: 5px solid var(--team-color);
+        }
+        .rank-1 { background: rgba(255, 215, 0, 0.15); border-left-color: var(--neon-gold); border: 2px solid var(--neon-gold); transform: scale(1.03); padding: 20px; }
+        .rank-name { font-size: 1.5rem; font-weight: bold; }
+        .rank-score { font-family: monospace; font-size: 2.2rem; font-weight: 900; }
+        .rank-pos { font-size: 1.8rem; color: var(--text-muted); font-weight: bold; width: 45px; text-align: center; }
+
+
+
+        /* --- MODERN POLISH & FULLSCREEN --- */
+        :root {
+            --shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.28);
+            --shadow-panel: 0 18px 45px rgba(0, 0, 0, 0.35);
+            --accent-default: #5ED7E8;
+        }
+        body { line-height: 1.5; }
+        button {
+            border-color: rgba(226, 232, 240, 0.32);
+            box-shadow: var(--shadow-soft);
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(0,0,0,0.34), 0 0 14px rgba(94, 215, 232, 0.18);
+        }
+        button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+            outline: 3px solid rgba(94, 215, 232, 0.3);
+            outline-offset: 3px;
+        }
+        .glass-panel {
+            padding: clamp(24px, 4vw, 38px);
+            gap: 18px;
+            border-color: rgba(255,255,255,0.08);
+            box-shadow: var(--shadow-panel);
+            backdrop-filter: blur(14px);
+        }
+        .btn-list { gap: 14px; }
+        .fullscreen-btn {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 2000;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border-radius: 14px;
+            font-size: 1.25rem;
+            letter-spacing: 0;
+            background: rgba(18, 23, 33, 0.82);
+            backdrop-filter: blur(12px);
+        }
+        .fullscreen-btn.active {
+            border-color: var(--neon-success);
+            color: var(--neon-success);
+            box-shadow: 0 0 18px rgba(57, 217, 138, 0.22);
+        }
+        .team-input-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-left: 5px solid var(--team-color);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.035);
+        }
+        .team-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--team-color);
+            box-shadow: 0 0 14px var(--team-color);
+            flex-shrink: 0;
+        }
+        .team-card {
+            box-shadow: 0 8px 22px rgba(0,0,0,0.25);
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth);
+        }
+        .team-card.active {
+            box-shadow: 0 10px 28px -8px var(--team-color), 0 0 0 1px rgba(255,255,255,0.06);
+        }
+
+        .main-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            align-items: center;
+            margin-top: 20px;
+            width: min(100%, 420px);
+        }
+        .main-actions button { width: 100%; }
+        .section-divider {
+            border: 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            width: 100%;
+            margin: 4px 0;
+        }
+        .module-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+        }
+        .module-section h3 { margin-bottom: 4px; }
+        .wide-action {
+            padding: 15px 46px;
+            font-size: 1.35rem;
+            width: 100%;
+            max-width: 500px;
+        }
+        .new-badge {
+            position: absolute;
+            bottom: -22px;
+            width: 100%;
+            text-align: center;
+            color: var(--neon-alert);
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            pointer-events: none;
+        }
+        .specials-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+            max-width: 420px;
+        }
+        .note-screen {
+            justify-content: flex-start;
+            padding-top: 7vh;
+            padding-bottom: 7vh;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+        .nova-note-panel {
+            width: min(940px, 94vw);
+            background: rgba(18, 23, 33, 0.96);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-panel);
+            padding: clamp(26px, 5vw, 54px);
+        }
+        .nova-note-panel h2 { margin-bottom: 20px; }
+        .nova-note-body {
+            max-width: 760px;
+            margin: 0 auto;
+            color: var(--text-main);
+            font-size: 1.08rem;
+            line-height: 1.75;
+            user-select: text;
+        }
+        .nova-note-body p {
+            margin-bottom: 1.05rem;
+            user-select: text;
+        }
+        .nova-note-body .signature {
+            color: var(--neon-accent);
+            font-weight: 800;
+            margin-top: 1.4rem;
+        }
+        .social-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            width: 100%;
+            max-width: 760px;
+            margin: 30px auto 22px;
+        }
+        .social-section-label {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+        .social-pill.social-discord-server {
+            border-color: rgba(88, 101, 242, 0.45);
+            background: rgba(88, 101, 242, 0.1);
+        }
+        .social-pill.social-discord-server:hover {
+            border-color: #5865f2;
+            box-shadow: 0 0 20px rgba(88, 101, 242, 0.28);
+        }
+        .social-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 165px;
+            padding: 10px 14px;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 16px;
+            background: rgba(255,255,255,0.04);
+            color: var(--text-main);
+            text-decoration: none;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+        }
+        .social-pill:hover {
+            border-color: var(--neon-accent);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+        .social-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .social-icon svg {
+            width: 22px;
+            height: 22px;
+            display: block;
+        }
+        .social-label {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            line-height: 1.15;
+            text-align: left;
+        }
+        .social-label strong { font-size: 0.88rem; }
+        .social-label span { color: var(--text-muted); font-size: 0.86rem; }
+        .note-back {
+            display: block;
+            margin: 8px auto 0;
+        }
+        @media (max-width: 760px) {
+            .social-pill { width: 100%; }
+            .note-screen { padding-top: 9vh; }
+            .main-actions { width: min(100%, 360px); }
+        }
+
+        @media (max-width: 760px) {
+            .btn-grid, .option-grid { grid-template-columns: 1fr; }
+            .lesson-card { grid-template-columns: 1fr; }
+            .custom-topbar { grid-template-columns: 1fr; }
+            .board-container { height: 62vh; }
+            .cat-title { min-height: 52px; font-size: 0.75rem; }
+            .tile { min-height: 60px; }
+        }
+
+        /* --- MODULE / LESSONS HUB (subjects + your lessons) --- */
+        #screen-subjects,
+        #screen-your-lessons,
+        #screen-specials {
+            justify-content: flex-start;
+            align-items: stretch;
+            overflow: hidden;
+            padding: clamp(14px, 2.5vh, 28px) clamp(16px, 3vw, 28px) !important;
+        }
+
+        .modules-shell {
+            display: flex;
+            flex-direction: column;
+            width: min(980px, 100%);
+            height: 100%;
+            max-height: 100%;
+            margin: 0 auto;
+            gap: 14px;
+            min-height: 0;
+        }
+
+        .modules-header {
+            flex-shrink: 0;
+            text-align: center;
+        }
+
+        .modules-header h2 {
+            margin-bottom: 6px;
+            font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+        }
+
+        .modules-lede {
+            color: var(--text-muted);
+            font-size: 0.98rem;
+            letter-spacing: 0.5px;
+        }
+
+        .grade-tabs {
+            flex-shrink: 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            padding: 4px;
+            border-radius: 16px;
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .grade-tab {
+            min-height: 42px;
+            padding: 8px 18px !important;
+            font-size: 0.92rem !important;
+            border-radius: 12px !important;
+            border-color: transparent !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            color: var(--text-muted);
+        }
+
+        .grade-tab:hover {
+            color: var(--text-main);
+            border-color: rgba(94, 215, 232, 0.35) !important;
+        }
+
+        .grade-tab.active {
+            color: var(--neon-accent);
+            border-color: rgba(94, 215, 232, 0.55) !important;
+            background: rgba(94, 215, 232, 0.12) !important;
+            box-shadow: 0 0 16px rgba(94, 215, 232, 0.15) !important;
+        }
+
+        .modules-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 2px 4px 6px;
+            scrollbar-gutter: stable;
+        }
+
+        .grade-panel {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            animation: modulesFadeIn 0.22s ease;
+        }
+
+        .grade-panel.active {
+            display: flex;
+        }
+
+        @keyframes modulesFadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .subject-section {
+            background: var(--bg-glass);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: var(--radius-lg);
+            padding: clamp(16px, 2.5vw, 22px);
+            box-shadow: var(--shadow-panel);
+        }
+
+        .subject-section h3 {
+            margin-bottom: 12px;
+            font-size: 0.88rem;
+            letter-spacing: 1.5px;
+            text-align: left;
+        }
+
+        .subject-section h3.accent { color: var(--neon-accent); }
+        .subject-section h3.success { color: var(--neon-success); }
+        .subject-section h3.gold { color: var(--neon-gold); }
+
+        .subject-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+            gap: 10px;
+        }
+
+        .subject-grid button {
+            min-height: 56px;
+            padding: 12px 14px !important;
+            font-size: 0.98rem !important;
+            line-height: 1.25;
+            text-align: center;
+            border-radius: 14px !important;
+        }
+
+        .extras-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .extras-actions button {
+            width: 100%;
+            min-height: 54px;
+            font-size: 1.05rem !important;
+        }
+
+        .modules-footer {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+            padding-top: 4px;
+        }
+
+        .modules-footer button {
+            min-width: min(100%, 320px);
+        }
+
+        #screen-your-lessons .modules-body {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        #screen-your-lessons .lessons-panel {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 2px;
+        }
+
+        #screen-your-lessons .lessons-toolbar {
+            flex-shrink: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        #screen-your-lessons .lessons-toolbar button {
+            flex: 1 1 180px;
+            max-width: 280px;
+        }
+
+        #custom-lesson-list {
+            max-width: none !important;
+        }
+
+        #screen-specials .specials-hero {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.98rem;
+            margin-bottom: 4px;
+        }
+
+        @media (max-width: 760px) {
+            .grade-tabs { gap: 6px; }
+            .grade-tab { flex: 1 1 calc(50% - 6px); padding: 8px 10px !important; }
+            .subject-grid { grid-template-columns: 1fr 1fr; }
+            #screen-your-lessons .lessons-toolbar button { max-width: none; flex: 1 1 100%; }
+        }
+
+        @media (max-width: 480px) {
+            .subject-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+    <link rel="stylesheet" href="nova-polish.css">
+    <link rel="stylesheet" href="nova-animations.css">
+</head>
+<body>
+
+    <audio id="think-music" src="15 minutes of the Jeopardy think music-trim (1).mp3" loop></audio>
+    <div class="bg-layer"></div>
+    <button id="fullscreen-btn" class="fullscreen-btn" onclick="toggleFullscreen()" title="Enter fullscreen" aria-label="Enter fullscreen">⛶</button>
+
+    <div id="custom-teacher-hud" class="hud" style="display: none;">
+        <span>TEACHER OVERRIDE</span>
+        <button class="hud-adjust" onclick="overrideCustomScores()">Adjust Scores</button>
+        <button class="danger" onclick="showCustomLeaderboard()">End Game</button>
+    </div>
+
+    <div id="screen-start" class="screen active">
+        <h1>Nova Jeopardy</h1>
+        <div class="subtitle">Main Menu</div>
+        
+        <div class="main-actions">
+            <button class="primary" onclick="nav('screen-subjects')">Start Game</button>
+            <button onclick="openSettings()">Teacher Settings</button>
+            <button onclick="nav('screen-note')">A Note from Nova</button>
+        </div>
+        
+        <button class="terms-btn" onclick="openModal('modal-terms')">Terms & Conditions</button>
+    </div>
+
+    <div id="modal-settings" class="modal-overlay">
+        <div class="modal-content settings-modal">
+            <div class="settings-header">
+                <h2>Teacher Settings</h2>
+                <p>Classroom defaults for every built-in subject and custom lesson.</p>
+            </div>
+            <div class="settings-grid">
+                <div class="setting-card">
+                    <label for="cfg-timer">Timer</label>
+                    <input type="number" id="cfg-timer" value="90" min="30" max="120" step="5">
+                    <small>30 to 120 seconds per question.</small>
+                </div>
+                <div class="setting-card">
+                    <label for="cfg-audio">Audio</label>
+                    <select id="cfg-audio">
+                        <option value="on">Enabled</option>
+                        <option value="off">Disabled</option>
+                    </select>
+                    <small>Question music and feedback tones.</small>
+                </div>
+                <div class="setting-card">
+                    <label for="cfg-score">Scoring</label>
+                    <select id="cfg-score">
+                        <option value="add">Add Only</option>
+                        <option value="hard">Add/Subtract</option>
+                    </select>
+                    <small>Hard mode subtracts points for misses.</small>
+                </div>
+            </div>
+            <div class="settings-summary" aria-live="polite">
+                <span>Live setup</span>
+                <strong id="settings-preview">90 sec timer | Sound on | Add-only scoring</strong>
+            </div>
+            <div class="settings-actions">
+                <button onclick="cancelSettings()">Cancel</button>
+                <button class="success" onclick="saveSettingsAndClose()">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-terms" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Terms & Conditions</h2>
+            <div class="terms-box">
+                <p><strong>1. Multi-File Design:</strong> Nova Jeopardy is split into multiple files for better performance. Ensure all subject files are saved in the same folder.</p>
+                <p><strong>2. Score Adjustments:</strong> The Teacher holds final authority over all point allocations during the game.</p>
+                <p><strong>3. Data Privacy:</strong> Settings are saved locally via browser memory. No student or classroom data leaves your computer.</p>
+            </div>
+            <button class="success" style="width: 100%;" onclick="closeModal('modal-terms')">I Accept</button>
+        </div>
+    </div>
+
+
+    <div id="screen-note" class="screen note-screen">
+        <div class="nova-note-panel">
+            <h2>A Note from Nova</h2>
+            <div class="nova-note-body">
+                <p>Hey, it’s Nova.</p>
+                <p>If you’re reading this, you probably just used Nova Jeopardy in class, or at least saw it in action. Either way, I wanted to leave a real note behind, not just a credits screen.</p>
+                <p>I built this myself.</p>
+                <p>No team, no studio, no big setup. Just me, figuring things out piece by piece until it finally worked the way I pictured it.</p>
+                <p>Before this, I made something called NovaClickr. That one wasn’t educational at all. It was just a simple game I made for me and my friends to mess around with. It got blocked at school pretty fast, which honestly made sense. It wasn’t built for classrooms, and it wasn’t trying to be.</p>
+                <p>But even after that, the idea of making something interactive stuck with me.</p>
+                <p>This project, Nova Jeopardy, came from restarting that idea with a different mindset.</p>
+                <p>I wanted to build something that actually fit in a classroom. Something a teacher could open without stress, run instantly, and not have to fight with. Something that keeps students engaged without turning into chaos or confusion.</p>
+                <p>While building it, I kept running into the same questions over and over:</p>
+                <p>Would this work in a real lesson, not just in my head?<br>Would it be simple enough that anyone could use it instantly?<br>Would it actually make the room feel more engaged, even for a few minutes?</p>
+                <p>If the answer was no, I changed it. Sometimes completely.</p>
+                <p>I also want to give credit where it matters.</p>
+                <p>There was a moment in this project where it would’ve just stayed an idea. Something unfinished. Something I kept “planning to fix later.”</p>
+                <p>But a certain push came at the right time, the kind that doesn’t really let you leave things half-done. The kind that turns “I’ll finish it someday” into “I’m finishing it now.”</p>
+                <p>That’s what kept this moving.</p>
+                <p>Nova Jeopardy is more than just a project to me.</p>
+                <p>It’s what happens when you take something that started as a simple idea between friends, learn from what didn’t work, and rebuild it into something that belongs in a different place entirely.</p>
+                <p>Thanks for using it.</p>
+                <p class="signature">— Nova</p>
+            </div>
+            <div class="social-row" aria-label="Nova social links">
+                <p class="social-section-label">Connect with Nova</p>
+                <a class="social-pill" href="https://discord.com/users/NovaSlickz" target="_blank" rel="noopener noreferrer" title="Discord profile">
+                    <span class="social-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#5865F2"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.994a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.419 0 1.334-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.419 0 1.334-.946 2.419-2.157 2.419z"/></svg></span>
+                    <span class="social-label"><strong>Discord</strong><span>NovaSlickz</span></span>
+                </a>
+                <a class="social-pill" href="https://www.youtube.com/@NovaSlickz" target="_blank" rel="noopener noreferrer">
+                    <span class="social-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#FF0000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></span>
+                    <span class="social-label"><strong>YouTube</strong><span>NovaSlickz</span></span>
+                </a>
+                <a class="social-pill" href="https://www.xbox.com/play/user/NovaSlickz" target="_blank" rel="noopener noreferrer">
+                    <span class="social-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#107C10"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></span>
+                    <span class="social-label"><strong>Xbox</strong><span>NovaSlickz</span></span>
+                </a>
+                <a class="social-pill" href="https://www.tiktok.com/@NovaOnXbox" target="_blank" rel="noopener noreferrer">
+                    <span class="social-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#ffffff"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.76a4.85 4.85 0 0 1-1.01-.07z"/></svg></span>
+                    <span class="social-label"><strong>TikTok</strong><span>NovaOnXbox</span></span>
+                </a>
+                <p class="social-section-label">Join the community</p>
+                <a class="social-pill social-discord-server" href="https://discord.gg/ScwnD93TaA" target="_blank" rel="noopener noreferrer">
+                    <span class="social-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#5865F2"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.994a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.419 0 1.334-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.419 0 1.334-.946 2.419-2.157 2.419z"/></svg></span>
+                    <span class="social-label"><strong>Nova's Fan Club</strong><span>Join the Discord server</span></span>
+                </a>
+            </div>
+            <button class="primary note-back" onclick="navBack()">Back</button>
+        </div>
+    </div>
+
+    <div id="screen-subjects" class="screen">
+        <div class="modules-shell">
+            <header class="modules-header">
+                <h2>Select a Module</h2>
+                <p class="modules-lede">Pick a grade, then choose your subject.</p>
+            </header>
+
+            <nav class="grade-tabs" role="tablist" aria-label="Grade levels">
+                <button type="button" class="grade-tab active" role="tab" aria-selected="true" aria-controls="grade-panel-g8" id="grade-tab-g8" onclick="switchGradeTab('g8')">Grade 8</button>
+                <button type="button" class="grade-tab" role="tab" aria-selected="false" aria-controls="grade-panel-g7" id="grade-tab-g7" onclick="switchGradeTab('g7')">Grade 7</button>
+                <button type="button" class="grade-tab" role="tab" aria-selected="false" aria-controls="grade-panel-g6" id="grade-tab-g6" onclick="switchGradeTab('g6')">Grade 6</button>
+                <button type="button" class="grade-tab" role="tab" aria-selected="false" aria-controls="grade-panel-extras" id="grade-tab-extras" onclick="switchGradeTab('extras')">Extras</button>
+            </nav>
+
+            <div class="modules-body">
+                <div class="grade-panel active" id="grade-panel-g8" role="tabpanel" aria-labelledby="grade-tab-g8">
+                    <section class="subject-section">
+                        <h3 class="accent">Core Classes</h3>
+                        <div class="subject-grid">
+                            <button onclick="launchSubject('Math')">Mathematics</button>
+                            <button onclick="launchSubject('Science')">Science</button>
+                            <button onclick="launchSubject('History')">World History</button>
+                            <button onclick="launchSubject('Geometry')">Geometry</button>
+                            <button onclick="launchSubject('Reading')">Reading</button>
+                            <button onclick="launchSubject('Writing')">Writing</button>
+                        </div>
+                    </section>
+                    <section class="subject-section">
+                        <h3 class="accent">New Subjects</h3>
+                        <div class="subject-grid">
+                            <button onclick="launchSubject('G8Economics')">Economics</button>
+                            <button onclick="launchSubject('G8ComputerScience')">CS / Digital Tech</button>
+                            <button onclick="launchSubject('G8HealthWellness')">Health / Wellness</button>
+                            <button onclick="launchSubject('G8CareerExploration')">Career Exploration</button>
+                            <button onclick="launchSubject('G8ArtsMusic')">Arts &amp; Music</button>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="grade-panel" id="grade-panel-g7" role="tabpanel" aria-labelledby="grade-tab-g7" hidden>
+                    <section class="subject-section">
+                        <h3 class="accent">Grade 7 Subjects</h3>
+                        <div class="subject-grid">
+                            <button onclick="launchSubject('G7Math')">Mathematics</button>
+                            <button onclick="launchSubject('G7ELA')">English Language Arts</button>
+                            <button onclick="launchSubject('G7Science')">Science</button>
+                            <button onclick="launchSubject('G7SocialStudies')">Social Studies</button>
+                            <button onclick="launchSubject('G7ComputerScience')">Computer Science</button>
+                            <button onclick="launchSubject('G7HealthPE')">Health / PE</button>
+                            <button onclick="launchSubject('G7Arts')">Arts</button>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="grade-panel" id="grade-panel-g6" role="tabpanel" aria-labelledby="grade-tab-g6" hidden>
+                    <section class="subject-section">
+                        <h3 class="accent">Grade 6 Subjects</h3>
+                        <div class="subject-grid">
+                            <button onclick="launchSubject('G6Math')">Mathematics</button>
+                            <button onclick="launchSubject('G6ELA')">English Language Arts</button>
+                            <button onclick="launchSubject('G6Science')">Science</button>
+                            <button onclick="launchSubject('G6SocialStudies')">Social Studies</button>
+                            <button onclick="launchSubject('G6ComputerScience')">Computer Science</button>
+                            <button onclick="launchSubject('G6HealthPE')">Health / PE</button>
+                            <button onclick="launchSubject('G6Arts')">Arts</button>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="grade-panel" id="grade-panel-extras" role="tabpanel" aria-labelledby="grade-tab-extras" hidden>
+                    <section class="subject-section">
+                        <h3 class="success">Your Lessons</h3>
+                        <div class="extras-actions">
+                            <button class="success" onclick="openYourLessons()">Open Your Lessons</button>
+                        </div>
+                    </section>
+                    <section class="subject-section">
+                        <h3 class="gold">Nova Specials</h3>
+                        <div class="extras-actions">
+                            <button class="gold-btn" onclick="nav('screen-specials')">Browse Nova Specials</button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <footer class="modules-footer">
+                <button class="danger" onclick="navBack()">Back</button>
+            </footer>
+        </div>
+    </div>
+
+    <div id="screen-specials" class="screen">
+        <div class="modules-shell">
+            <header class="modules-header">
+                <h2 style="color: var(--neon-gold); text-shadow: 0 0 15px rgba(255,215,0,0.3);">Nova Specials</h2>
+                <p class="specials-hero">Featured special modules outside the core curriculum.</p>
+            </header>
+
+            <div class="modules-body">
+                <section class="subject-section" style="border-color: rgba(245, 197, 66, 0.35);">
+                    <h3 class="gold">Featured</h3>
+                    <div class="subject-grid">
+                        <button class="gold-btn" onclick="launchSubject('Cars')">Auto Mechanics</button>
+                    </div>
+                </section>
+            </div>
+
+            <footer class="modules-footer">
+                <button class="danger" onclick="navBack()">Back</button>
+            </footer>
+        </div>
+    </div>
+
+    <div id="screen-your-lessons" class="screen">
+        <div class="modules-shell">
+            <header class="modules-header">
+                <h2>Your Lessons</h2>
+                <p class="modules-lede">Custom boards saved on this device.</p>
+            </header>
+
+            <div class="modules-body">
+                <div class="lessons-panel">
+                    <div id="custom-lesson-list" class="btn-list"></div>
+                </div>
+                <div class="lessons-toolbar">
+                    <button class="success" onclick="createCustomLesson()">Create Lesson</button>
+                    <button class="danger" onclick="navBack()">Back</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-custom-builder" class="screen game-screen">
+        <h2>Create Your Lesson</h2>
+        <div class="custom-topbar">
+            <input type="text" id="custom-lesson-title" placeholder="Lesson Name" oninput="updateCustomLessonTitle()">
+            <button class="success" onclick="saveActiveCustomLesson()">Save</button>
+            <button class="primary" onclick="playActiveCustomLesson()">Play</button>
+            <button class="danger" onclick="navBack()">Back</button>
+        </div>
+        <div class="board-container">
+            <div class="board-header" id="custom-builder-headers"></div>
+            <div class="board-grid" id="custom-builder-tiles"></div>
+        </div>
+    </div>
+
+    <div id="screen-custom-teams" class="screen">
+        <h2>Register Teams</h2>
+        <div class="glass-panel">
+            <div id="custom-team-inputs" class="btn-list"></div>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
+                <button onclick="addCustomTeam()">+ Add Team</button>
+                <button onclick="removeCustomTeam()" class="danger">- Remove</button>
+            </div>
+            <button class="success" style="margin-top: 20px;" onclick="finalizeCustomTeams()">Lock Teams</button>
+            <button class="danger" style="align-self: center;" onclick="navBack()">Back</button>
+        </div>
+    </div>
+
+    <div id="screen-custom-order" class="screen" style="justify-content: center;">
+        <h2>Turn Sequence Locked</h2>
+        <div class="glass-panel" style="background: transparent; border: none; box-shadow: none;">
+            <div id="custom-order-display" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; font-size: 1.5rem; text-align: center;"></div>
+            <button class="primary" style="margin-top: 30px; align-self: center;" onclick="buildCustomBoard()">Launch Arena</button>
+        </div>
+    </div>
+
+    <div id="screen-custom-board" class="screen game-screen">
+        <div class="board-container">
+            <div class="board-header" id="custom-board-headers"></div>
+            <div class="board-grid" id="custom-board-tiles"></div>
+        </div>
+        <div class="scoreboard" id="custom-scoreboard"></div>
+    </div>
+
+    <div id="screen-custom-question" class="screen">
+        <div class="q-focus-panel" id="custom-q-panel">
+            <div class="q-meta" id="custom-q-meta">Category - 100 Points</div>
+            <div class="q-text" id="custom-q-text">Question Text Here</div>
+            <div class="timer-container" id="custom-timer-wrap"><div class="timer-bar" id="custom-t-bar"></div></div>
+            <div class="timer-text" id="custom-t-text">90</div>
+            <div style="margin-top: 30px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button class="success" id="custom-btn-reveal" style="display: none;" onclick="revealCustomAnswer()">Reveal Answer</button>
+                <button id="custom-btn-pause" onclick="toggleCustomTimer()">Pause</button>
+                <button onclick="skipCustomQuestion()">Skip</button>
+                <button onclick="revealCustomAnswer()">Force Reveal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-custom-leaderboard" class="screen" style="justify-content: center;">
+        <h1 style="color: var(--neon-gold); text-shadow: 0 0 20px rgba(255,215,0,0.4);">Final Results</h1>
+        <div class="glass-panel" id="custom-leaderboard-container" style="border-color: var(--neon-gold); margin-bottom: 20px;"></div>
+        <div style="display: flex; gap: 15px; flex-wrap: wrap; justify-content: center;">
+            <button class="gold-btn" onclick="playCustomAgainSameTeams()">Play Again</button>
+            <button class="primary" onclick="openYourLessons()">Change Lesson</button>
+        </div>
+    </div>
+
+    <div id="modal-custom-category" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Edit Category</h2>
+            <div class="field-stack">
+                <label for="custom-category-input">Enter Category</label>
+                <input type="text" id="custom-category-input" placeholder="Enter Category">
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
+                <button class="success" onclick="saveCustomCategory()">Save</button>
+                <button class="danger" onclick="closeModal('modal-custom-category')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-custom-question-editor" class="modal-overlay">
+        <div class="modal-content">
+            <h2 id="custom-editor-title">Edit Question</h2>
+            <div class="field-stack">
+                <label for="custom-question-input">Enter Question</label>
+                <textarea id="custom-question-input" placeholder="Enter Question"></textarea>
+            </div>
+            <div class="field-stack" style="margin-top: 14px;">
+                <label for="custom-answer-input">Enter Answer</label>
+                <textarea id="custom-answer-input" placeholder="Enter Answer"></textarea>
+            </div>
+            <div class="option-grid" style="margin-top: 14px;">
+                <div class="field-stack">
+                    <label for="custom-music-input">Music</label>
+                    <select id="custom-music-input">
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                    </select>
+                </div>
+                <div class="field-stack">
+                    <label for="custom-timer-input">Timer</label>
+                    <select id="custom-timer-input">
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
+                <button class="success" onclick="saveCustomQuestion()">Save Question</button>
+                <button class="danger" onclick="closeModal('modal-custom-question-editor')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-custom-judge" class="modal-overlay">
+        <div class="modal-content" style="border-color: var(--neon-accent);">
+            <h3 style="color: var(--text-muted);">Correct Answer:</h3>
+            <div id="custom-judge-ans" style="font-size: 2rem; font-weight: bold; margin: 15px 0; color: var(--neon-accent); overflow-wrap: anywhere;"></div>
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 20px 0;">
+            <h2 id="custom-judge-prompt">Did team get it right?</h2>
+            <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                <button class="success" style="font-size: 1.5rem;" onclick="judgeCustomAnswer(true)">YES (+<span id="custom-judge-pts"></span>)</button>
+                <button class="danger" style="font-size: 1.5rem;" onclick="judgeCustomAnswer(false)">NO</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-custom-steal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Steal Opportunity</h2>
+            <p style="color: var(--text-muted); margin-bottom: 15px;">Select all teams that answered correctly, then confirm.</p>
+            <div id="custom-steal-options" class="btn-list steal-options-grid" style="margin-bottom: 8px;"></div>
+            <div class="steal-actions">
+                <button class="success" onclick="confirmCustomSteal()">Confirm Selected Teams</button>
+                <button class="danger" onclick="resolveCustomSteal(null)">No One / Next Turn</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-custom-override" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Teacher Override: Adjust Scores</h2>
+            <div id="custom-override-inputs" class="btn-list" style="margin: 15px 0;"></div>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="success" onclick="saveCustomOverride()">Save Changes</button>
+                <button class="danger" onclick="closeModal('modal-custom-override')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= NAVIGATION =================
+        function switchGradeTab(grade) {
+            document.querySelectorAll('.grade-tab').forEach(tab => {
+                const isActive = tab.id === `grade-tab-${grade}`;
+                tab.classList.toggle('active', isActive);
+                tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            });
+            document.querySelectorAll('.grade-panel').forEach(panel => {
+                const isActive = panel.id === `grade-panel-${grade}`;
+                panel.classList.toggle('active', isActive);
+                panel.hidden = !isActive;
+            });
+            const body = document.querySelector('#screen-subjects .modules-body');
+            if (body) body.scrollTop = 0;
+        }
+
+        function nav(id) {
+            const hud = document.getElementById('custom-teacher-hud');
+            if (hud && id !== 'screen-custom-board' && id !== 'screen-custom-question') {
+                hud.style.display = 'none';
+            }
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(id);
+            if (target) target.classList.add('active');
+            if (id === 'screen-subjects') {
+                try {
+                    const tab = sessionStorage.getItem('nova_grade_tab');
+                    switchGradeTab(tab || 'g8');
+                } catch (e) {
+                    switchGradeTab('g8');
+                }
+            }
+            if (id === 'screen-custom-board' || id === 'screen-custom-question') applyCustomTeamTheme(customState.teams[customState.turnIdx]);
+            else resetCustomTeamTheme();
+        }
+
+        function openModal(id) { 
+            document.getElementById(id).classList.add('active'); 
+        }
+        
+        function closeModal(id) { 
+            document.getElementById(id).classList.remove('active'); 
+        }
+
+        // ================= SETTINGS (LocalStorage) =================
+        function getClampedTimerValue(value) {
+            const parsed = parseInt(value, 10);
+            if (Number.isNaN(parsed)) return 90;
+            return Math.min(120, Math.max(30, parsed));
+        }
+
+        function updateSettingsPreview() {
+            const timerInput = document.getElementById('cfg-timer');
+            const audioInput = document.getElementById('cfg-audio');
+            const scoreInput = document.getElementById('cfg-score');
+            const preview = document.getElementById('settings-preview');
+            if (!timerInput || !audioInput || !scoreInput || !preview) return;
+
+            const timer = getClampedTimerValue(timerInput.value);
+            const audioLabel = audioInput.value === 'off' ? 'Sound off' : 'Sound on';
+            const scoreLabel = scoreInput.value === 'hard' ? 'Add/subtract scoring' : 'Add-only scoring';
+            preview.innerText = `${timer} sec timer | ${audioLabel} | ${scoreLabel}`;
+        }
+
+        function bindSettingsPreview() {
+            ['cfg-timer', 'cfg-audio', 'cfg-score'].forEach(id => {
+                const input = document.getElementById(id);
+                if (!input || input.dataset.settingsBound) return;
+                input.dataset.settingsBound = 'true';
+                input.addEventListener('input', updateSettingsPreview);
+                input.addEventListener('change', updateSettingsPreview);
+            });
+        }
+
+        function loadSettings() {
+            if(localStorage.getItem('nova_timer')) document.getElementById('cfg-timer').value = localStorage.getItem('nova_timer');
+            if(localStorage.getItem('nova_audio')) document.getElementById('cfg-audio').value = localStorage.getItem('nova_audio');
+            if(localStorage.getItem('nova_score')) document.getElementById('cfg-score').value = localStorage.getItem('nova_score');
+            document.getElementById('cfg-timer').value = getClampedTimerValue(document.getElementById('cfg-timer').value);
+            bindSettingsPreview();
+            updateSettingsPreview();
+        }
+
+        function saveSettingsToStorage() {
+            const timer = getClampedTimerValue(document.getElementById('cfg-timer').value);
+            document.getElementById('cfg-timer').value = timer;
+            localStorage.setItem('nova_timer', timer);
+            localStorage.setItem('nova_audio', document.getElementById('cfg-audio').value);
+            localStorage.setItem('nova_score', document.getElementById('cfg-score').value);
+            updateSettingsPreview();
+        }
+
+        function openSettings() {
+            loadSettings();
+            openModal('modal-settings');
+        }
+
+        function cancelSettings() {
+            loadSettings();
+            closeModal('modal-settings');
+        }
+
+        // Load saved settings if they exist when the page opens
+        window.onload = () => {
+            loadSettings();
+            customLessons = loadCustomLessons();
+            renderCustomLessonList();
+        };
+
+        function saveSettingsAndClose() {
+            // Save to browser memory so the Subject files can read them
+            saveSettingsToStorage();
+            closeModal('modal-settings');
+        }
+
+        // ================= LAUNCH EXTERNAL FILES =================
+        function launchSubject(subject) {
+            // Ensure settings are saved before leaving the page
+            saveSettingsToStorage();
+            
+            // Navigate to the respective local HTML file
+            const targetFile = `Jeopardy${subject}.html`;
+            window.location.href = targetFile;
+        }
+
+        // ================= YOUR LESSONS =================
+        const CUSTOM_LESSONS_KEY = 'nova_custom_lessons';
+        const CUSTOM_POINTS = [10, 20, 40, 60, 100];
+        const TEAM_BLUEPRINTS = [
+            { id: 0, name: 'Red', color: '#EF476F' },
+            { id: 1, name: 'Blue', color: '#4CC9F0' },
+            { id: 2, name: 'Green', color: '#06D6A0' },
+            { id: 3, name: 'Purple', color: '#B388FF' },
+            { id: 4, name: 'Orange', color: '#F59E0B' },
+            { id: 5, name: 'Gold', color: '#FDE047' }
+        ];
+        const teamColors = TEAM_BLUEPRINTS.map(team => team.color);
+        const customTeamNameMemory = new Map(TEAM_BLUEPRINTS.map(team => [team.id, team.name]));
+
+        let customLessons = [];
+        let activeCustomLessonId = null;
+        let editingCategoryIndex = 0;
+        let editingQuestionIndex = 0;
+
+        let customState = {
+            timerMax: 90,
+            hardMode: false,
+            lesson: null,
+            teams: defaultCustomTeams(),
+            turnIdx: 0,
+            activeQ: null,
+            activeTile: null,
+            time: 0,
+            timerInt: null,
+            isPaused: false
+        };
+
+        function escapeHTML(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[char]));
+        }
+
+        function createCustomTeam(id, score = 0) {
+            const blueprint = TEAM_BLUEPRINTS.find(team => team.id === id) || TEAM_BLUEPRINTS[0];
+            return { id: blueprint.id, name: customTeamNameMemory.get(blueprint.id) || blueprint.name, color: blueprint.color, score };
+        }
+
+        function defaultCustomTeams() {
+            return [createCustomTeam(0), createCustomTeam(1)];
+        }
+
+        function syncCustomTeamNamesFromInputs() {
+            customState.teams.forEach(team => {
+                const input = document.getElementById(`custom-tname-${team.id}`);
+                if (!input) return;
+                const name = input.value.trim() || team.name;
+                team.name = name;
+                customTeamNameMemory.set(team.id, name);
+            });
+        }
+
+        function nextAvailableCustomTeamBlueprint() {
+            return TEAM_BLUEPRINTS.find(blueprint => !customState.teams.some(team => team.id === blueprint.id));
+        }
+
+        function applyCustomTeamTheme(team) {
+            document.documentElement.style.setProperty('--active-team-color', team?.color || '#5ED7E8');
+            document.body.style.setProperty('--neon-accent', team?.color || '#5ED7E8');
+        }
+
+        function resetCustomTeamTheme() {
+            document.documentElement.style.setProperty('--active-team-color', '#5ED7E8');
+            document.body.style.removeProperty('--neon-accent');
+        }
+
+        function toggleFullscreen() {
+            try {
+                const action = document.fullscreenElement
+                    ? document.exitFullscreen?.()
+                    : document.documentElement.requestFullscreen?.();
+                if (action && typeof action.catch === 'function') action.catch(() => {});
+            } catch (error) {}
+        }
+
+        function updateFullscreenButton() {
+            const btn = document.getElementById('fullscreen-btn');
+            if (!btn) return;
+            const isFullscreen = Boolean(document.fullscreenElement);
+            btn.classList.toggle('active', isFullscreen);
+            btn.innerText = isFullscreen ? '×' : '⛶';
+            btn.title = isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen';
+            btn.setAttribute('aria-label', btn.title);
+        }
+        document.addEventListener('fullscreenchange', updateFullscreenButton);
+        window.addEventListener('DOMContentLoaded', updateFullscreenButton);
+
+        function blankCustomQuestion() {
+            return { q: '', a: '', music: true, timer: true };
+        }
+
+        function loadCustomLessons() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(CUSTOM_LESSONS_KEY) || '[]');
+                return Array.isArray(saved) ? saved : [];
+            } catch(e) {
+                return [];
+            }
+        }
+
+        function saveCustomLessons() {
+            localStorage.setItem(CUSTOM_LESSONS_KEY, JSON.stringify(customLessons));
+        }
+
+        function findCustomLesson(id) {
+            return customLessons.find(lesson => lesson.id === id);
+        }
+
+        function openYourLessons() {
+            stopCustomMusic();
+            clearInterval(customState.timerInt);
+            customLessons = loadCustomLessons();
+            renderCustomLessonList();
+            nav('screen-your-lessons');
+        }
+
+        function renderCustomLessonList() {
+            const list = document.getElementById('custom-lesson-list');
+            if (!list) return;
+            list.innerHTML = '';
+
+            if (!customLessons.length) {
+                const empty = document.createElement('div');
+                empty.className = 'empty-state';
+                empty.innerText = 'No saved lessons yet.';
+                list.appendChild(empty);
+                return;
+            }
+
+            customLessons.forEach(lesson => {
+                const card = document.createElement('div');
+                card.className = 'lesson-card';
+
+                const title = document.createElement('div');
+                title.className = 'lesson-title';
+                title.innerText = lesson.title || 'Untitled Lesson';
+
+                const playBtn = document.createElement('button');
+                playBtn.className = 'success';
+                playBtn.innerText = 'Play';
+                playBtn.onclick = () => startCustomLesson(lesson.id);
+
+                const editBtn = document.createElement('button');
+                editBtn.innerText = 'Edit';
+                editBtn.onclick = () => openLessonBuilder(lesson.id);
+
+                card.appendChild(title);
+                card.appendChild(playBtn);
+                card.appendChild(editBtn);
+                list.appendChild(card);
+            });
+
+            requestAnimationFrame(() => {
+                list.querySelectorAll('.lesson-card').forEach((el, i) => {
+                    el.classList.add('nova-stagger-in');
+                    el.style.animationDelay = `${40 + i * 45}ms`;
+                });
+            });
+        }
+
+        function createCustomLesson() {
+            const number = customLessons.length + 1;
+            const lesson = {
+                id: `lesson-${Date.now()}`,
+                title: `Custom Lesson ${number}`,
+                categories: ['Category 1', 'Category 2', 'Category 3', 'Category 4', 'Category 5'],
+                questions: Array.from({ length: 25 }, blankCustomQuestion)
+            };
+            customLessons.push(lesson);
+            saveCustomLessons();
+            openLessonBuilder(lesson.id);
+        }
+
+        function openLessonBuilder(id) {
+            activeCustomLessonId = id;
+            const lesson = findCustomLesson(id);
+            if (!lesson) return openYourLessons();
+            document.getElementById('custom-lesson-title').value = lesson.title || '';
+            renderCustomBuilder();
+            nav('screen-custom-builder');
+        }
+
+        function updateCustomLessonTitle() {
+            const lesson = findCustomLesson(activeCustomLessonId);
+            if (!lesson) return;
+            lesson.title = document.getElementById('custom-lesson-title').value || 'Untitled Lesson';
+            saveCustomLessons();
+        }
+
+        function saveActiveCustomLesson() {
+            updateCustomLessonTitle();
+            renderCustomBuilder();
+        }
+
+        function playActiveCustomLesson() {
+            saveActiveCustomLesson();
+            startCustomLesson(activeCustomLessonId);
+        }
+
+        function renderCustomBuilder() {
+            const lesson = findCustomLesson(activeCustomLessonId);
+            if (!lesson) return;
+
+            const headers = document.getElementById('custom-builder-headers');
+            headers.innerHTML = '';
+            lesson.categories.forEach((category, index) => {
+                const header = document.createElement('div');
+                header.className = 'cat-title editable';
+                header.innerText = category || `Category ${index + 1}`;
+                header.onclick = () => openCustomCategoryEditor(index);
+                headers.appendChild(header);
+            });
+
+            const tiles = document.getElementById('custom-builder-tiles');
+            tiles.innerHTML = '';
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    const index = row * 5 + col;
+                    const question = lesson.questions[index] || blankCustomQuestion();
+                    const tile = document.createElement('div');
+                    tile.className = `tile ${question.q && question.a ? 'filled' : ''}`;
+                    tile.innerHTML = `<span>${CUSTOM_POINTS[row]}</span><small>${question.q && question.a ? 'Ready' : 'Edit'}</small>`;
+                    tile.onclick = () => openCustomQuestionEditor(index);
+                    tiles.appendChild(tile);
+                }
+            }
+        }
+
+        function openCustomCategoryEditor(index) {
+            editingCategoryIndex = index;
+            const lesson = findCustomLesson(activeCustomLessonId);
+            document.getElementById('custom-category-input').value = lesson.categories[index] || '';
+            openModal('modal-custom-category');
+        }
+
+        function saveCustomCategory() {
+            const lesson = findCustomLesson(activeCustomLessonId);
+            if (!lesson) return;
+            const value = document.getElementById('custom-category-input').value.trim();
+            lesson.categories[editingCategoryIndex] = value || `Category ${editingCategoryIndex + 1}`;
+            saveCustomLessons();
+            closeModal('modal-custom-category');
+            renderCustomBuilder();
+        }
+
+        function openCustomQuestionEditor(index) {
+            editingQuestionIndex = index;
+            const lesson = findCustomLesson(activeCustomLessonId);
+            const question = lesson.questions[index] || blankCustomQuestion();
+            const row = Math.floor(index / 5);
+            const col = index % 5;
+            document.getElementById('custom-editor-title').innerText = `${lesson.categories[col] || `Category ${col + 1}`} - ${CUSTOM_POINTS[row]} Points`;
+            document.getElementById('custom-question-input').value = question.q || '';
+            document.getElementById('custom-answer-input').value = question.a || '';
+            document.getElementById('custom-music-input').value = question.music === false ? 'no' : 'yes';
+            document.getElementById('custom-timer-input').value = question.timer === false ? 'no' : 'yes';
+            openModal('modal-custom-question-editor');
+        }
+
+        function saveCustomQuestion() {
+            const lesson = findCustomLesson(activeCustomLessonId);
+            if (!lesson) return;
+            lesson.questions[editingQuestionIndex] = {
+                q: document.getElementById('custom-question-input').value.trim(),
+                a: document.getElementById('custom-answer-input').value.trim(),
+                music: document.getElementById('custom-music-input').value === 'yes',
+                timer: document.getElementById('custom-timer-input').value === 'yes'
+            };
+            saveCustomLessons();
+            closeModal('modal-custom-question-editor');
+            renderCustomBuilder();
+        }
+
+        function loadCustomGameSettings() {
+            loadSettings();
+            const timerValue = parseInt(document.getElementById('cfg-timer').value, 10);
+            customState.timerMax = Number.isFinite(timerValue) ? timerValue : 90;
+            customState.hardMode = document.getElementById('cfg-score').value === 'hard';
+        }
+
+        function startCustomLesson(id) {
+            const lesson = findCustomLesson(id);
+            if (!lesson) return;
+            loadCustomGameSettings();
+            customState.lesson = JSON.parse(JSON.stringify(lesson));
+            customState.teams = defaultCustomTeams();
+            customState.turnIdx = 0;
+            customState.activeQ = null;
+            customState.activeTile = null;
+            customState.isPaused = false;
+            clearInterval(customState.timerInt);
+            renderCustomTeamInputs();
+            nav('screen-custom-teams');
+        }
+
+        function renderCustomTeamInputs() {
+            syncCustomTeamNamesFromInputs();
+            const div = document.getElementById('custom-team-inputs');
+            div.innerHTML = '';
+            customState.teams.forEach(team => {
+                div.innerHTML += `
+                    <div class="team-input-row" style="--team-color: ${team.color};">
+                        <div class="team-dot" aria-hidden="true"></div>
+                        <input type="text" id="custom-tname-${team.id}" value="${escapeHTML(team.name)}" aria-label="${escapeHTML(team.name)} team name">
+                    </div>
+                `;
+            });
+        }
+
+        function addCustomTeam() {
+            syncCustomTeamNamesFromInputs();
+            const nextTeam = nextAvailableCustomTeamBlueprint();
+            if (!nextTeam) return;
+            customState.teams.push(createCustomTeam(nextTeam.id));
+            renderCustomTeamInputs();
+        }
+
+        function removeCustomTeam() {
+            syncCustomTeamNamesFromInputs();
+            if (customState.teams.length <= 2) return;
+            customState.teams.pop();
+            if (customState.turnIdx >= customState.teams.length) customState.turnIdx = 0;
+            renderCustomTeamInputs();
+        }
+
+        function finalizeCustomTeams() {
+            syncCustomTeamNamesFromInputs();
+            customState.teams.sort(() => Math.random() - 0.5);
+            document.getElementById('custom-order-display').innerHTML = customState.teams.map((team, index) => (
+                `<div style="color:${team.color}; text-shadow: 0 0 10px ${team.color};">${index + 1}. ${escapeHTML(team.name)}</div>`
+            )).join('');
+            nav('screen-custom-order');
+        }
+
+        function getCustomQuestionData(index) {
+            const row = Math.floor(index / 5);
+            const col = index % 5;
+            const raw = customState.lesson.questions[index] || blankCustomQuestion();
+            return {
+                cat: customState.lesson.categories[col] || `Category ${col + 1}`,
+                pts: CUSTOM_POINTS[row],
+                q: raw.q || 'Question not set yet.',
+                a: raw.a || 'Answer not set yet.',
+                music: raw.music !== false,
+                timer: raw.timer !== false
+            };
+        }
+
+        function buildCustomBoard() {
+            document.getElementById('custom-teacher-hud').style.display = 'flex';
+            const headers = document.getElementById('custom-board-headers');
+            headers.innerHTML = '';
+            customState.lesson.categories.forEach((category, index) => {
+                const header = document.createElement('div');
+                header.className = 'cat-title';
+                header.innerText = category || `Category ${index + 1}`;
+                headers.appendChild(header);
+            });
+
+            const grid = document.getElementById('custom-board-tiles');
+            grid.innerHTML = '';
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    const index = row * 5 + col;
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.innerText = CUSTOM_POINTS[row];
+                    tile.onclick = () => {
+                        if (!tile.classList.contains('used')) openCustomQuestion(tile, getCustomQuestionData(index));
+                    };
+                    grid.appendChild(tile);
+                }
+            }
+            updateCustomScoreboard();
+            nav('screen-custom-board');
+        }
+
+        function updateCustomScoreboard() {
+            applyCustomTeamTheme(customState.teams[customState.turnIdx]);
+            const scoreboard = document.getElementById('custom-scoreboard');
+            scoreboard.innerHTML = '';
+            customState.teams.forEach((team, index) => {
+                const active = index === customState.turnIdx;
+                scoreboard.innerHTML += `
+                    <div class="team-card ${active ? 'active' : ''}" style="--team-color: ${team.color}">
+                        <div class="team-name">${escapeHTML(team.name)}</div>
+                        <div class="team-score">${team.score}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function openCustomQuestion(tileElement, questionData) {
+            customState.activeTile = tileElement;
+            customState.activeQ = questionData;
+            const currentTeam = customState.teams[customState.turnIdx];
+
+            document.getElementById('custom-q-meta').innerHTML = `${escapeHTML(questionData.cat)} - ${questionData.pts} PTS <br><span style="color:${currentTeam.color};">Answering: ${escapeHTML(currentTeam.name)}</span>`;
+            document.getElementById('custom-q-text').innerText = questionData.q;
+            document.getElementById('custom-btn-reveal').style.display = 'none';
+            document.getElementById('custom-btn-pause').innerText = 'Pause';
+
+            const panel = document.getElementById('custom-q-panel');
+            applyCustomTeamTheme(currentTeam);
+            panel.style.setProperty('--team-color', currentTeam.color);
+            panel.classList.remove('open');
+
+            nav('screen-custom-question');
+            setTimeout(() => {
+                panel.classList.add('open');
+                startCustomTimer();
+            }, 50);
+        }
+
+        function isAudioOn() {
+            return document.getElementById('cfg-audio').value !== 'off';
+        }
+
+        function startCustomMusic() {
+            const bgMusic = document.getElementById('think-music');
+            if (!bgMusic || !isAudioOn() || !customState.activeQ || customState.activeQ.music === false) return;
+            bgMusic.volume = 0.4;
+            bgMusic.currentTime = 0;
+            bgMusic.play().catch(() => {});
+        }
+
+        function stopCustomMusic() {
+            const bgMusic = document.getElementById('think-music');
+            if (bgMusic) bgMusic.pause();
+        }
+
+        function startCustomTimer() {
+            clearInterval(customState.timerInt);
+            customState.time = customState.timerMax;
+            customState.isPaused = false;
+            startCustomMusic();
+
+            const hasTimer = customState.activeQ.timer !== false;
+            document.getElementById('custom-timer-wrap').style.display = hasTimer ? 'block' : 'none';
+            document.getElementById('custom-btn-pause').style.display = hasTimer ? 'inline-block' : 'none';
+
+            if (!hasTimer) {
+                document.getElementById('custom-t-text').innerText = 'No Timer';
+                return;
+            }
+
+            updateCustomTimerUI();
+            customState.timerInt = setInterval(() => {
+                if (!customState.isPaused) {
+                    customState.time--;
+                    updateCustomTimerUI();
+                    if (customState.time <= 0) {
+                        clearInterval(customState.timerInt);
+                        sfx.wrong();
+                        stopCustomMusic();
+                        document.getElementById('custom-btn-reveal').style.display = 'inline-block';
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateCustomTimerUI() {
+            const bar = document.getElementById('custom-t-bar');
+            const text = document.getElementById('custom-t-text');
+            const pct = Math.max(0, (customState.time / customState.timerMax) * 100);
+            bar.style.width = `${pct}%`;
+            text.innerText = customState.time;
+            if (pct > 50) bar.style.background = 'var(--neon-success)';
+            else if (pct > 25) bar.style.background = 'var(--neon-accent)';
+            else bar.style.background = 'var(--neon-alert)';
+        }
+
+        function toggleCustomTimer() {
+            customState.isPaused = !customState.isPaused;
+            document.getElementById('custom-btn-pause').innerText = customState.isPaused ? 'Resume' : 'Pause';
+            const bgMusic = document.getElementById('think-music');
+            if (customState.isPaused && bgMusic) {
+                bgMusic.pause();
+            } else {
+                startCustomMusic();
+            }
+        }
+
+        function revealCustomAnswer() {
+            clearInterval(customState.timerInt);
+            stopCustomMusic();
+            const currentTeam = customState.teams[customState.turnIdx];
+            document.getElementById('custom-judge-ans').innerText = customState.activeQ.a;
+            document.getElementById('custom-judge-prompt').innerText = `Did ${currentTeam.name} get it correct?`;
+            document.getElementById('custom-judge-pts').innerText = customState.activeQ.pts;
+            openModal('modal-custom-judge');
+        }
+
+        function skipCustomQuestion() {
+            clearInterval(customState.timerInt);
+            stopCustomMusic();
+            closeCustomActiveTile();
+            advanceCustomTurn();
+        }
+
+        function judgeCustomAnswer(isCorrect) {
+            closeModal('modal-custom-judge');
+            const currentIndex = customState.turnIdx;
+            if (isCorrect) {
+                sfx.correct();
+                customState.teams[currentIndex].score += customState.activeQ.pts;
+                setTimeout(() => {
+                    closeCustomActiveTile();
+                    advanceCustomTurn();
+                }, 500);
+                return;
+            }
+
+            sfx.wrong();
+            if (customState.hardMode) customState.teams[currentIndex].score -= customState.activeQ.pts;
+            updateCustomScoreboard();
+
+            const options = document.getElementById('custom-steal-options');
+            buildStealOptions('custom-steal-options', customState.teams, currentIndex);
+            openModal('modal-custom-steal');
+        }
+
+        function confirmCustomSteal() {
+            const selected = Array.from(novaStealSelection || []);
+            closeModal('modal-custom-steal');
+            resetStealSelection();
+            if (selected.length) {
+                sfx.correct();
+                selected.forEach(idx => { customState.teams[idx].score += customState.activeQ.pts; });
+                updateCustomScoreboard();
+                setTimeout(() => {
+                    closeCustomActiveTile();
+                    advanceCustomTurn();
+                }, 500);
+                return;
+            }
+            closeCustomActiveTile();
+            advanceCustomTurn();
+        }
+
+        function resolveCustomSteal(teamIndex) {
+            closeModal('modal-custom-steal');
+            resetStealSelection();
+            if (teamIndex !== null) {
+                sfx.correct();
+                customState.teams[teamIndex].score += customState.activeQ.pts;
+                setTimeout(() => {
+                    closeCustomActiveTile();
+                    advanceCustomTurn();
+                }, 500);
+                return;
+            }
+            closeCustomActiveTile();
+            advanceCustomTurn();
+        }
+
+        function closeCustomActiveTile() {
+            if (customState.activeTile) customState.activeTile.classList.add('used');
+            document.getElementById('custom-q-panel').classList.remove('open');
+        }
+
+        function advanceCustomTurn() {
+            customState.turnIdx = (customState.turnIdx + 1) % customState.teams.length;
+            updateCustomScoreboard();
+            nav('screen-custom-board');
+        }
+
+        function overrideCustomScores() {
+            const div = document.getElementById('custom-override-inputs');
+            div.innerHTML = '';
+            customState.teams.forEach((team, index) => {
+                div.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:${team.color}; font-weight:bold; font-size:1.1rem;">${escapeHTML(team.name)}</span>
+                        <input type="number" id="custom-ovr-s-${index}" value="${team.score}" style="width:80px; text-align:center;">
+                    </div>
+                `;
+            });
+            openModal('modal-custom-override');
+        }
+
+        function saveCustomOverride() {
+            customState.teams.forEach((team, index) => {
+                const value = parseInt(document.getElementById(`custom-ovr-s-${index}`).value, 10);
+                if (!Number.isNaN(value)) team.score = value;
+            });
+            updateCustomScoreboard();
+            closeModal('modal-custom-override');
+        }
+
+        function showCustomLeaderboard() {
+            clearInterval(customState.timerInt);
+            stopCustomMusic();
+            const sortedTeams = [...customState.teams].sort((a, b) => b.score - a.score);
+            document.getElementById('custom-leaderboard-container').innerHTML = sortedTeams.map((team, index) => {
+                const rankClass = index === 0 ? 'rank-1' : '';
+                const textColor = index === 0 ? 'var(--neon-gold)' : team.color;
+                const scoreColor = index === 0 ? 'var(--neon-gold)' : '#fff';
+                return `
+                    <div class="rank-row ${rankClass}" style="--team-color: ${team.color};">
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <div class="rank-pos">#${index + 1}</div>
+                            <div class="rank-name" style="color: ${textColor}">${escapeHTML(team.name)}</div>
+                        </div>
+                        <div class="rank-score" style="color: ${scoreColor}">${team.score}</div>
+                    </div>
+                `;
+            }).join('');
+            nav('screen-custom-leaderboard');
+            sfx.fanfare();
+        }
+
+        function playCustomAgainSameTeams() {
+            customState.teams.forEach(team => { team.score = 0; });
+            customState.turnIdx = 0;
+            customState.activeQ = null;
+            customState.activeTile = null;
+            clearInterval(customState.timerInt);
+            buildCustomBoard();
+        }
+
+        // Basic Audio Feedback for Hub clicks
+        let audioCtx = null;
+        function getAudioContext() {
+            if (!isAudioOn()) return null;
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            if (!audioCtx) audioCtx = new AC();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playTone(freq, type, duration, vol=0.1) {
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                osc.connect(gain); gain.connect(ctx.destination);
+                gain.gain.setValueAtTime(vol, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.start(); osc.stop(ctx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        const sfx = {
+            correct() {
+                playTone(523.25, 'sine', 0.12, 0.08);
+                setTimeout(() => playTone(783.99, 'sine', 0.18, 0.08), 120);
+            },
+            wrong() {
+                playTone(180, 'sawtooth', 0.25, 0.06);
+            },
+            fanfare() {
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, index) => {
+                    setTimeout(() => playTone(freq, 'sine', index === 3 ? 0.55 : 0.18, 0.09), index * 180);
+                });
+            }
+        };
+
+        document.addEventListener('mousedown', e => { 
+            if(e.target.tagName === 'BUTTON') playTone(200, 'square', 0.05, 0.03);
+        });
+        document.addEventListener('mouseover', e => { 
+            if(e.target.tagName === 'BUTTON') playTone(800, 'sine', 0.03, 0.01);
+        });
+    </script>
+    <script src="nova-polish.js"></script>
+    <script src="nova-core.js"></script>
+</body>
+</html>

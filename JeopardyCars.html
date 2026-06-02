@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Jeopardy - Mechanic Modules</title>
+    <style>
+        /* --- VISUAL STYLE & COLOR SYSTEM --- */
+        :root {
+            --bg-base: #0B0E14;
+            --bg-panel: rgba(22, 27, 38, 0.88);
+            --bg-glass: rgba(18, 23, 33, 0.78);
+            --text-main: #E2E8F0;
+            --text-muted: #94A3B8;
+            --neon-accent: #5ED7E8; /* Using standard Neon Cyan */
+            --neon-alert: #EF476F;
+            --neon-success: #39D98A;
+            --neon-gold: #F5C542;
+            --radius-lg: 24px;
+            --radius-pill: 50px;
+            --font-main: 'Segoe UI', system-ui, sans-serif;
+            --transition-fast: 0.1s ease-out;
+            --transition-smooth: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; font-family: var(--font-main); }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            overflow: hidden; 
+            width: 100vw; height: 100vh;
+            display: flex; flex-direction: column;
+        }
+
+        .bg-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; pointer-events: none;
+            background: radial-gradient(circle at 20% 50%, rgba(0, 240, 255, 0.03), transparent 50%),
+                        radial-gradient(circle at 80% 30%, rgba(138, 43, 226, 0.03), transparent 50%);
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            padding: 4vh 20px; overflow-y: auto; overflow-x: hidden;
+            opacity: 0; transform: translateY(15px);
+            visibility: hidden; pointer-events: none; z-index: 1;
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), visibility 0s var(--transition-smooth);
+        }
+        .screen.active {
+            opacity: 1; transform: translateY(0);
+            visibility: visible; pointer-events: auto; z-index: 10;
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), visibility 0s 0s;
+        }
+
+        h1 { font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 900; letter-spacing: 4px; text-transform: uppercase; text-shadow: 0 0 10px rgba(0, 240, 255, 0.3); margin-bottom: 5px; text-align: center; }
+        .subtitle { font-size: 1.5rem; color: var(--neon-gold); letter-spacing: 2px; margin-bottom: 30px; text-transform: uppercase; font-weight: bold; }
+        h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 700; color: var(--neon-accent); margin-bottom: 20px; text-align: center; }
+        
+        button {
+            background: var(--bg-panel); color: var(--text-main);
+            border: 2px solid var(--text-muted); border-radius: var(--radius-pill);
+            padding: 12px 30px; font-size: 1.1rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;
+            cursor: pointer; position: relative;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+        }
+        button:hover { border-color: var(--neon-accent); transform: scale(1.03) translateY(-2px); color: white; }
+        button:active { transform: scale(0.97); }
+        
+        button.primary { font-size: 1.5rem; padding: 15px 50px; border-color: var(--neon-accent); color: var(--neon-accent); }
+        button.primary:hover { background: rgba(0, 240, 255, 0.1); }
+        button.danger { border-color: var(--neon-alert); color: #fff; }
+        button.danger:hover { background: rgba(255, 0, 60, 0.2); }
+        button.success { border-color: var(--neon-success); color: #fff; }
+        button.success:hover { background: rgba(0, 255, 102, 0.2); }
+        button.gold { border-color: var(--neon-gold); color: var(--neon-gold); margin-top: 20px; border-width: 3px; }
+        button.gold:hover { background: rgba(255, 215, 0, 0.1); color: #fff; box-shadow: 0 0 20px rgba(255,215,0,0.4); }
+
+        .btn-list { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 600px; margin: 0 auto; }
+
+        .glass-panel {
+            background: var(--bg-glass); border: 1px solid rgba(255,255,255,0.05);
+            border-radius: var(--radius-lg); padding: 30px; 
+            display: flex; flex-direction: column; gap: 15px;
+            width: 100%; max-width: 800px; margin: 0 auto;
+        }
+
+        #order-display { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; font-size: 1.5rem; text-align: center; max-height: 40vh; overflow-y: auto; padding: 20px; }
+
+        /* --- SCOREBOARD --- */
+        .scoreboard { display: flex; gap: 10px; justify-content: center; width: 100%; margin-top: 10px; flex-wrap: wrap; }
+        .team-card {
+            background: var(--bg-panel); border-radius: 16px; padding: 10px 15px;
+            display: flex; flex-direction: column; align-items: center; min-width: 130px;
+            border-bottom: 4px solid var(--team-color, #fff);
+            opacity: 0.5; transform: scale(0.95); transition: opacity var(--transition-smooth);
+        }
+        .team-card.active { opacity: 1; transform: scale(1.05); border: 2px solid var(--team-color); box-shadow: 0 5px 15px -5px var(--team-color); }
+        .team-name { font-size: 1rem; font-weight: bold; color: var(--text-muted); }
+        .team-card.active .team-name { color: #fff; }
+        .team-score { font-size: 1.8rem; font-weight: 900; color: #fff; font-family: monospace; }
+
+        /* --- GAME BOARD --- */
+        .board-container { width: 95%; max-width: 1400px; height: 70vh; display: flex; flex-direction: column; gap: 10px; margin: 0 auto; }
+        .board-header { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+        .cat-title {
+            background: var(--bg-glass); border-top: 3px solid var(--neon-accent);
+            border-radius: 8px; padding: 10px 5px; text-align: center; font-weight: bold; 
+            font-size: clamp(0.8rem, 1.2vw, 1.1rem); display: flex; align-items: center; justify-content: center;
+        }
+        .board-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 10px; flex-grow: 1; }
+        .tile {
+            background: #151A22; border: 1px solid rgba(0, 240, 255, 0.2); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: clamp(1.5rem, 3vw, 2.5rem); font-weight: 900; color: var(--neon-accent); 
+            cursor: pointer; transition: transform 0.1s, border-color 0.1s;
+        }
+        .tile:hover { transform: translate3d(0, -5px, 0) scale(1.02); border-color: var(--neon-accent); color: #fff; z-index: 10; }
+        .tile.used { opacity: 0.1; pointer-events: none; transform: scale(0.98); }
+
+        #screen-question { background: rgba(5,8,12,0.98); z-index: 100; justify-content: center;}
+        .q-focus-panel {
+            width: 90%; max-width: 1000px; padding: 40px; text-align: center;
+            background: #11151D; border: 2px solid var(--team-color, var(--neon-accent)); border-radius: var(--radius-lg);
+            transform: scale(0.9); opacity: 0; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s;
+        }
+        .q-focus-panel.open { transform: scale(1); opacity: 1; }
+        .q-meta { font-size: 1.2rem; color: var(--text-muted); margin-bottom: 15px; letter-spacing: 2px; text-transform: uppercase; }
+        .q-text { font-size: clamp(1.8rem, 3.5vw, 3rem); font-weight: 700; line-height: 1.3; margin-bottom: 30px; }
+        
+        .timer-container { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin: 20px 0; }
+        .timer-bar { height: 100%; width: 100%; background: var(--neon-success); transition: width 1s linear, background 0.3s; }
+        .timer-text { font-family: monospace; font-size: 2.5rem; font-weight: 900; }
+
+        /* --- HUD --- */
+        .hud {
+            position: fixed; bottom: 15px; right: 15px; background: var(--bg-glass);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-pill); padding: 8px 15px;
+            display: flex; gap: 10px; z-index: 500; align-items: center; opacity: 0.3; transition: opacity 0.2s;
+        }
+        .hud:hover { opacity: 1; }
+        .hud span { font-size: 0.8rem; color: var(--neon-alert); font-weight: bold; margin-right: 10px;}
+        .hud button { padding: 6px 12px; font-size: 0.8rem; border-radius: var(--radius-pill); }
+        .hud-adjust { border-color: var(--neon-gold); color: var(--neon-gold); }
+        .hud-adjust:hover { background: rgba(255,215,0,0.1); }
+
+        /* --- MODALS --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); 
+            display: flex; align-items: center; justify-content: center; z-index: 1000;
+            opacity: 0; pointer-events: none; transition: opacity var(--transition-smooth);
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-content {
+            background: var(--bg-panel); border: 1px solid var(--text-muted); border-radius: var(--radius-lg);
+            padding: 30px; text-align: center; transform: translateY(20px); transition: transform var(--transition-smooth);
+            width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+
+        input[type="text"], input[type="number"] {
+            background: rgba(0,0,0,0.5); color: #fff; border: 1px solid var(--text-muted);
+            padding: 10px 15px; border-radius: var(--radius-pill); font-size: 1.1rem; outline: none; width: 100%;
+        }
+        input:focus { border-color: var(--neon-accent); }
+
+        /* --- LEADERBOARD --- */
+        .rank-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0,0,0,0.4); padding: 15px 20px; border-radius: 12px;
+            margin-bottom: 12px; border-left: 5px solid var(--team-color); transition: transform 0.2s;
+        }
+        .rank-row:hover { transform: translateX(10px); background: rgba(0,0,0,0.6); }
+        .rank-1 { background: rgba(255, 215, 0, 0.15); border-left-color: var(--neon-gold); border: 2px solid var(--neon-gold); transform: scale(1.05); padding: 20px; }
+        .rank-1:hover { transform: scale(1.05) translateX(10px); }
+        .rank-name { font-size: 1.5rem; font-weight: bold; }
+        .rank-score { font-family: monospace; font-size: 2.2rem; font-weight: 900; }
+        .rank-pos { font-size: 1.8rem; color: var(--text-muted); font-weight: bold; width: 45px; text-align: center;}
+
+
+        /* --- MODERN POLISH & FULLSCREEN --- */
+        :root {
+            --shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.28);
+            --shadow-panel: 0 18px 45px rgba(0, 0, 0, 0.35);
+            --accent-default: #5ED7E8;
+        }
+        body { line-height: 1.5; }
+        button {
+            border-color: rgba(226, 232, 240, 0.32);
+            box-shadow: var(--shadow-soft);
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(0,0,0,0.34), 0 0 14px rgba(94, 215, 232, 0.18);
+        }
+        button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+            outline: 3px solid rgba(94, 215, 232, 0.3);
+            outline-offset: 3px;
+        }
+        .glass-panel {
+            padding: clamp(24px, 4vw, 38px);
+            gap: 18px;
+            border-color: rgba(255,255,255,0.08);
+            box-shadow: var(--shadow-panel);
+            backdrop-filter: blur(14px);
+        }
+        .btn-list { gap: 14px; }
+        .fullscreen-btn {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 2000;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border-radius: 14px;
+            font-size: 1.25rem;
+            letter-spacing: 0;
+            background: rgba(18, 23, 33, 0.82);
+            backdrop-filter: blur(12px);
+        }
+        .fullscreen-btn.active {
+            border-color: var(--neon-success);
+            color: var(--neon-success);
+            box-shadow: 0 0 18px rgba(57, 217, 138, 0.22);
+        }
+        .team-input-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-left: 5px solid var(--team-color);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.035);
+        }
+        .team-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--team-color);
+            box-shadow: 0 0 14px var(--team-color);
+            flex-shrink: 0;
+        }
+        .team-card {
+            box-shadow: 0 8px 22px rgba(0,0,0,0.25);
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth);
+        }
+        .team-card.active {
+            box-shadow: 0 10px 28px -8px var(--team-color), 0 0 0 1px rgba(255,255,255,0.06);
+        }
+
+    </style>
+    <link rel="stylesheet" href="nova-polish.css">
+    <link rel="stylesheet" href="nova-animations.css">
+</head>
+<body>
+
+    <audio id="think-music" src="15 minutes of the Jeopardy think music-trim (1).mp3" loop></audio>
+    <div class="bg-layer"></div>
+    <button id="fullscreen-btn" class="fullscreen-btn" onclick="toggleFullscreen()" title="Enter fullscreen" aria-label="Enter fullscreen">⛶</button>
+
+    <div id="teacher-hud" class="hud" style="display: none;">
+        <span>TEACHER OVERRIDE</span>
+        <button class="hud-adjust" onclick="overrideScores()">Adjust Scores</button>
+        <button class="danger" onclick="showLeaderboard()">End Game</button>
+    </div>
+
+    <div id="screen-lessons" class="screen active">
+        <h1>Nova Jeopardy</h1>
+        <div class="subtitle">Mechanic Modules</div>
+        <h2>Select a Lesson</h2>
+        <div class="glass-panel">
+            <div id="lesson-list" class="btn-list"></div>
+            <button class="gold" onclick="selectTopic('Master Mechanic Review')">⭐ Master Mechanic Review ⭐</button>
+            <button class="danger" style="margin-top: 15px; align-self: center;" onclick="window.location.href='NovaJeopardy.html'">Back to Main Menu</button>
+        </div>
+    </div>
+
+    <div id="screen-teams" class="screen">
+        <h2>Register Teams</h2>
+        <div class="glass-panel">
+            <div id="team-inputs" class="btn-list"></div>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 10px;">
+                <button onclick="addTeam()">+ Add Team</button>
+                <button onclick="removeTeam()" class="danger">- Remove</button>
+            </div>
+            <button class="success" style="margin-top: 20px;" onclick="finalizeTeams()">Lock Teams</button>
+            <button class="danger" style="align-self: center;" onclick="nav('screen-lessons')">Back</button>
+        </div>
+    </div>
+
+    <div id="screen-order" class="screen" style="justify-content: center;">
+        <h2>Turn Sequence Locked</h2>
+        <div class="glass-panel" style="background: transparent; border: none; box-shadow: none;">
+            <div id="order-display"></div>
+            <button class="primary" style="margin-top: 30px; align-self: center;" onclick="buildBoard()">Launch Arena</button>
+        </div>
+    </div>
+
+    <div id="screen-board" class="screen">
+        <div class="board-container">
+            <div class="board-header" id="board-headers"></div>
+            <div class="board-grid" id="board-tiles"></div>
+        </div>
+        <div class="scoreboard" id="scoreboard"></div>
+    </div>
+
+    <div id="screen-question" class="screen">
+        <div class="q-focus-panel" id="q-panel">
+            <div class="q-meta" id="q-meta">Category - 100 Points</div>
+            <div class="q-text" id="q-text">Question Text Here</div>
+            <div class="timer-container"><div class="timer-bar" id="t-bar"></div></div>
+            <div class="timer-text" id="t-text">90</div>
+            <div style="margin-top: 30px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button class="success" id="btn-reveal" style="display: none;" onclick="revealAnswer()">Reveal Answer</button>
+                <button id="btn-pause" onclick="toggleTimer()">Pause</button>
+                <button onclick="skipQuestion()">Skip</button>
+                <button onclick="revealAnswer()">Force Reveal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-leaderboard" class="screen" style="justify-content: center;">
+        <h1 style="color: var(--neon-gold); text-shadow: 0 0 20px rgba(255,215,0,0.4);">Final Results</h1>
+        <div class="glass-panel" id="leaderboard-container" style="border-color: var(--neon-gold); margin-bottom: 20px;"></div>
+        
+        <div style="display: flex; gap: 15px;">
+            <button class="gold" onclick="playAgainSameTeams()">Play Again (Keep Teams)</button>
+            <button class="primary" onclick="window.location.href='NovaJeopardy.html'">Change Lesson</button>
+        </div>
+    </div>
+
+    <div id="modal-judge" class="modal-overlay">
+        <div class="modal-content" style="border-color: var(--neon-accent);">
+            <h3 style="color: var(--text-muted);">Correct Answer:</h3>
+            <div id="judge-ans" style="font-size: 2rem; font-weight: bold; margin: 15px 0; color: var(--neon-accent);"></div>
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 20px 0;">
+            <h2 id="judge-prompt">Did team get it right?</h2>
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <button class="success" style="font-size: 1.5rem;" onclick="judgeAnswer(true)">YES (+<span id="judge-pts"></span>)</button>
+                <button class="danger" style="font-size: 1.5rem;" onclick="judgeAnswer(false)">NO</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-steal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Steal Opportunity</h2>
+            <p style="color: var(--text-muted); margin-bottom: 15px;">Select all teams that answered correctly, then confirm.</p>
+            <div id="steal-options" class="btn-list steal-options-grid" style="margin-bottom: 8px;"></div>
+            <div class="steal-actions">
+                <button class="success" onclick="confirmSteal()">Confirm Selected Teams</button>
+                <button class="danger" onclick="resolveSteal(null)">No One / Next Turn</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-override" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Teacher Override: Adjust Scores</h2>
+            <div id="override-inputs" class="btn-list" style="margin: 15px 0;"></div>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="success" onclick="saveOverride()">Save Changes</button>
+                <button class="danger" onclick="closeModal('modal-override')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= STATE & SETTINGS =================
+
+        const TEAM_BLUEPRINTS = [
+            { id: 0, name: 'Red', color: '#EF476F' },
+            { id: 1, name: 'Blue', color: '#4CC9F0' },
+            { id: 2, name: 'Green', color: '#06D6A0' },
+            { id: 3, name: 'Purple', color: '#B388FF' },
+            { id: 4, name: 'Orange', color: '#F59E0B' },
+            { id: 5, name: 'Gold', color: '#FDE047' }
+        ];
+        const teamColors = TEAM_BLUEPRINTS.map(team => team.color);
+        const teamNameMemory = new Map(TEAM_BLUEPRINTS.map(team => [team.id, team.name]));
+
+        function escapeHTML(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[char]));
+        }
+
+        function createTeam(id, score = 0) {
+            const blueprint = TEAM_BLUEPRINTS.find(team => team.id === id) || TEAM_BLUEPRINTS[0];
+            return { id: blueprint.id, name: teamNameMemory.get(blueprint.id) || blueprint.name, color: blueprint.color, score };
+        }
+
+        function defaultTeams() {
+            return [createTeam(0), createTeam(1)];
+        }
+
+        function syncTeamNamesFromInputs() {
+            state.teams.forEach(team => {
+                const input = document.getElementById(`tname-${team.id}`);
+                if (!input) return;
+                const name = input.value.trim() || team.name;
+                team.name = name;
+                teamNameMemory.set(team.id, name);
+            });
+        }
+
+        function nextAvailableTeamBlueprint() {
+            return TEAM_BLUEPRINTS.find(blueprint => !state.teams.some(team => team.id === blueprint.id));
+        }
+
+        function applyTeamTheme(team) {
+            document.documentElement.style.setProperty('--active-team-color', team?.color || '#5ED7E8');
+            document.body.style.setProperty('--neon-accent', team?.color || '#5ED7E8');
+        }
+
+        function resetTeamTheme() {
+            document.documentElement.style.setProperty('--active-team-color', '#5ED7E8');
+            document.body.style.removeProperty('--neon-accent');
+        }
+
+        function toggleFullscreen() {
+            try {
+                const action = document.fullscreenElement
+                    ? document.exitFullscreen?.()
+                    : document.documentElement.requestFullscreen?.();
+                if (action && typeof action.catch === 'function') action.catch(() => {});
+            } catch (error) {}
+        }
+
+        function updateFullscreenButton() {
+            const btn = document.getElementById('fullscreen-btn');
+            if (!btn) return;
+            const isFullscreen = Boolean(document.fullscreenElement);
+            btn.classList.toggle('active', isFullscreen);
+            btn.innerText = isFullscreen ? '×' : '⛶';
+            btn.title = isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen';
+            btn.setAttribute('aria-label', btn.title);
+        }
+        document.addEventListener('fullscreenchange', updateFullscreenButton);
+        window.addEventListener('DOMContentLoaded', updateFullscreenButton);
+        const carModules = ["Classic Car Parts", "Shop Tools & Logic"];
+        
+        let state = {
+            timerMax: 90, hardMode: false, topic: "",
+            teams: defaultTeams(), 
+            turnIdx: 0, activeQ: null, activeTile: null, time: 0, timerInt: null, isPaused: false, qCount: 0
+        };
+        
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        window.onload = () => {
+            if(localStorage.getItem('nova_timer')) state.timerMax = parseInt(localStorage.getItem('nova_timer'));
+            if(localStorage.getItem('nova_audio')) soundEnabled = localStorage.getItem('nova_audio') === 'on';
+            if(localStorage.getItem('nova_score')) state.hardMode = localStorage.getItem('nova_score') === 'hard';
+            initLessons();
+        };
+
+        // ================= AUDIO ENGINE =================
+        function getAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                try {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
+                } catch(e) { return null; }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                try { audioCtx.resume(); } catch(e) {}
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, type, duration, vol=0.1) {
+            try {
+                const ctx = getAudio();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                osc.connect(gain); gain.connect(ctx.destination);
+                gain.gain.setValueAtTime(vol, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.start(); osc.stop(ctx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        const sfx = {
+            hover: () => playTone(800, 'sine', 0.03, 0.01),
+            clack: () => playTone(200, 'square', 0.05, 0.03),
+            tileClick: () => playTone(150, 'triangle', 0.1, 0.05),
+            tick: () => playTone(1000, 'sine', 0.03, 0.02),
+            correct: () => { playTone(440, 'sine', 0.15, 0.05); setTimeout(()=>playTone(660, 'sine', 0.3, 0.05), 100); },
+            wrong: () => playTone(150, 'sawtooth', 0.3, 0.05)
+        };
+
+        document.addEventListener('mouseover', e => { try { if(e.target.tagName === 'BUTTON' || e.target.classList.contains('tile')) sfx.hover(); } catch(err) {} });
+        document.addEventListener('mousedown', e => { try { if(e.target.tagName === 'BUTTON') sfx.clack(); else if(e.target.classList.contains('tile')) sfx.tileClick(); } catch(err) {} });
+
+        // ================= CAR DATABASE =================
+        const carData = {
+            "Classic Car Parts": {
+                categories: ["Guess the Part", "What's the Purpose?", "The Engine Room", "American Icons", "Global Manufacturers"],
+                questions: [
+                    { q: "This part provides the high-voltage spark to ignite the fuel.", a: "Spark Plug" },
+                    { q: "It mixes air and fuel in older engines before fuel injection was common.", a: "Carburetor" },
+                    { q: "This part generates electricity to recharge the battery while the engine is running.", a: "Alternator" },
+                    { q: "This component stores electrical energy to start the car.", a: "Battery" },
+                    { q: "This part cools the hot fluid coming from the engine block.", a: "Radiator" },
+                    
+                    { q: "What is the primary purpose of the oil filter?", a: "To remove contaminants from the engine oil" },
+                    { q: "What is the purpose of the muffler in the exhaust system?", a: "To reduce engine noise" },
+                    { q: "What converts brake pedal pressure into hydraulic pressure?", a: "Master Cylinder" },
+                    { q: "What allows the drive wheels to turn at different speeds during a corner?", a: "Differential" },
+                    { q: "What valve controls the flow of coolant to regulate engine temperature?", a: "Thermostat" },
+                    
+                    { q: "This component moves up and down inside the cylinder.", a: "Piston" },
+                    { q: "These open and close to let air in and exhaust out.", a: "Valves" },
+                    { q: "This heavy shaft converts the up-and-down motion of pistons into rotational motion.", a: "Crankshaft" },
+                    { q: "This shaft has lobes that open and close the engine valves.", a: "Camshaft" },
+                    { q: "This rubber belt connects the crankshaft to the camshaft.", a: "Timing Belt" },
+                    
+                    { q: "Which American company makes the Mustang?", a: "Ford" },
+                    { q: "What is Chevrolet's world-famous high-performance sports car?", a: "Corvette" },
+                    { q: "This manufacturer produced the iconic Challenger and Charger.", a: "Dodge" },
+                    { q: "This brand was famous for the GTO and 'The Judge'.", a: "Pontiac" },
+                    { q: "This luxury American brand is known for the Escalade and CTS-V.", a: "Cadillac" },
+                    
+                    { q: "This Japanese giant produces the Corolla and Camry.", a: "Toyota" },
+                    { q: "This Italian brand's logo is a 'Prancing Horse'.", a: "Ferrari" },
+                    { q: "Which country is home to BMW, Mercedes, and Audi?", a: "Germany" },
+                    { q: "This Swedish brand is world-renowned for safety innovations.", a: "Volvo" },
+                    { q: "This Japanese company produces the Civic and Accord.", a: "Honda" }
+                ]
+            },
+            "Shop Tools & Logic": {
+                categories: ["Hand Tools", "Power Tools", "Fluids & Liquids", "Diagnostics", "Shop Safety"],
+                questions: [
+                    { q: "Used to tighten or loosen hex nuts and bolts.", a: "Wrench" },
+                    { q: "Used to grip, twist, or cut wire and metal.", a: "Pliers" },
+                    { q: "A hand tool used to turn screws.", a: "Screwdriver" },
+                    { q: "A tool with a heavy head used for driving nails or striking objects.", a: "Hammer" },
+                    { q: "A tool that allows you to turn a socket in one direction without removing it from the bolt.", a: "Ratchet" },
+                    
+                    { q: "A power tool used to rapidly remove lug nuts from wheels.", a: "Impact Wrench" },
+                    { q: "A handheld power tool used for cutting and grinding metal.", a: "Angle Grinder" },
+                    { q: "A machine that stores pressurized air to run pneumatic tools.", a: "Air Compressor" },
+                    { q: "A power tool used to make circular holes in metal.", a: "Drill" },
+                    { q: "A machine that uses extreme heat to fuse pieces of metal together.", a: "Welder" },
+                    
+                    { q: "The primary fluid used to lubricate moving parts inside the engine.", a: "Motor Oil" },
+                    { q: "Also known as antifreeze, this fluid keeps the engine from overheating.", a: "Coolant" },
+                    { q: "The hydraulic fluid used to operate the calipers and wheel cylinders.", a: "Brake Fluid" },
+                    { q: "The fluid that lubricates gears inside an automatic gearbox.", a: "Transmission Fluid" },
+                    { q: "The fluid that assists the driver in turning the steering wheel easily.", a: "Power Steering Fluid" },
+                    
+                    { q: "An electronic tool used to measure voltage, current, and resistance.", a: "Multimeter" },
+                    { q: "A tool you plug into modern cars to read engine error codes.", a: "OBD2 Scanner" },
+                    { q: "A gauge used to measure the sealing capability of a cylinder.", a: "Compression Tester" },
+                    { q: "A strobe light used to set the ignition spark timing on older engines.", a: "Timing Light" },
+                    { q: "A simple gauge used to check how much air is in your tires.", a: "Tire Pressure Gauge" },
+                    
+                    { q: "Essential personal protective equipment to shield your eyes.", a: "Safety Glasses" },
+                    { q: "The heavy metal towers you must put under a car after lifting it with a jack.", a: "Jack Stands" },
+                    { q: "An essential red canister kept in the shop to put out flames.", a: "Fire Extinguisher" },
+                    { q: "You wear these on your hands to protect from chemicals and cuts.", a: "Gloves" },
+                    { q: "Why must you always keep garage doors open when a car is running?", a: "Ventilation (Carbon Monoxide prevention)" }
+                ]
+            }
+        };
+
+        // ================= NAVIGATION & SETUP =================
+        function nav(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if (id === 'screen-board' || id === 'screen-question') applyTeamTheme(state.teams[state.turnIdx]);
+            else resetTeamTheme();
+            getAudio?.();
+        }
+
+        function initLessons() {
+            const list = document.getElementById('lesson-list');
+            list.innerHTML = '';
+            carModules.forEach(m => {
+                let btn = document.createElement('button');
+                btn.innerText = m;
+                btn.onclick = () => selectTopic(m);
+                list.appendChild(btn);
+            });
+        }
+
+        function selectTopic(t) {
+            state.topic = t === 'Master Mechanic Review' ? 'Classic Car Parts' : t;
+            renderTeamInputs();
+            nav('screen-teams');
+        }
+
+        function renderTeamInputs() {
+            syncTeamNamesFromInputs();
+            const div = document.getElementById('team-inputs');
+            div.innerHTML = '';
+            state.teams.forEach(team => {
+                div.innerHTML += `
+                    <div class="team-input-row" style="--team-color: ${team.color};">
+                        <div class="team-dot" aria-hidden="true"></div>
+                        <input type="text" id="tname-${team.id}" value="${escapeHTML(team.name)}" aria-label="${escapeHTML(team.name)} team name">
+                    </div>
+                `;
+            });
+        }
+
+        function addTeam() {
+            syncTeamNamesFromInputs();
+            const nextTeam = nextAvailableTeamBlueprint();
+            if (!nextTeam) return;
+            state.teams.push(createTeam(nextTeam.id));
+            renderTeamInputs();
+        }
+
+        function removeTeam() {
+            syncTeamNamesFromInputs();
+            if (state.teams.length <= 2) return;
+            state.teams.pop();
+            if (state.turnIdx >= state.teams.length) state.turnIdx = 0;
+            renderTeamInputs();
+        }
+
+        function finalizeTeams() {
+            syncTeamNamesFromInputs();
+            state.teams.sort(() => Math.random() - 0.5);
+            let html = '';
+            state.teams.forEach((team, index) => {
+                html += `<div style="color:${team.color}; text-shadow: 0 0 10px ${team.color};">${index + 1}. ${escapeHTML(team.name)}</div>`;
+            });
+            document.getElementById('order-display').innerHTML = html;
+            nav('screen-order');
+        }
+
+        // ================= BOARD & QUESTIONS =================
+        function buildBoard() {
+            const data = carData[state.topic];
+            const headerRow = document.getElementById('board-headers');
+            const tileGrid = document.getElementById('board-tiles');
+            
+            headerRow.innerHTML = ''; 
+            tileGrid.innerHTML = '';
+            
+            data.categories.forEach(cat => {
+                headerRow.innerHTML += `<div class="cat-title">${cat}</div>`;
+            });
+
+            // Adjusting points so they scale 20 to 100
+            const pts = [20, 40, 60, 80, 100];
+            pts.forEach((p, r) => {
+                for(let c=0; c<5; c++) {
+                    const qIndex = (c * 5) + r;
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.innerText = p;
+                    tile.onclick = () => openQuestion(tile, { ...data.questions[qIndex], pts: p, cat: data.categories[c] });
+                    tileGrid.appendChild(tile);
+                }
+            });
+            
+            updateScoreboard();
+            nav('screen-board');
+            document.getElementById('teacher-hud').style.display = 'flex';
+        }
+
+        function openQuestion(tile, qData) {
+            state.activeTile = tile;
+            state.activeQ = qData;
+            tile.classList.add('used');
+            const curTeam = state.teams[state.turnIdx];
+            
+            document.getElementById('q-meta').innerHTML = `${escapeHTML(qData.cat)} - ${qData.pts} PTS <br><span style="color:${curTeam.color};">Answering: ${escapeHTML(curTeam.name)}</span>`;
+            document.getElementById('q-text').innerText = qData.q;
+            document.getElementById('btn-reveal').style.display = 'none';
+            document.getElementById('btn-pause').innerText = 'Pause';
+            applyTeamTheme(curTeam);
+            document.getElementById('q-panel').style.setProperty('--team-color', curTeam.color);
+            
+            nav('screen-question');
+            
+            // This is the bug fix - forces the question box to pop open cleanly
+            document.getElementById('q-panel').classList.add('open');
+            setTimeout(startTimer, 500); 
+        }
+
+        // ================= TIMER LOGIC =================
+        function startTimer() {
+            state.time = state.timerMax;
+            state.isPaused = false;
+            document.getElementById('t-bar').style.width = '100%';
+            document.getElementById('t-text').innerText = state.time;
+            
+            clearInterval(state.timerInt);
+            state.timerInt = setInterval(() => {
+                if(!state.isPaused) {
+                    state.time--;
+                    document.getElementById('t-text').innerText = state.time;
+                    document.getElementById('t-bar').style.width = (state.time / state.timerMax * 100) + '%';
+                    
+                    if(state.time <= 10 && state.time > 0) sfx.tick();
+                    
+                    if(state.time <= 0) {
+                        clearInterval(state.timerInt);
+                        document.getElementById('btn-reveal').style.display = 'inline-block';
+                        sfx.wrong();
+                    }
+                }
+            }, 1000);
+        }
+
+        function toggleTimer() { 
+            state.isPaused = !state.isPaused; 
+            document.getElementById('btn-pause').innerText = state.isPaused ? "Resume" : "Pause"; 
+        }
+
+        // ================= JUDGING & STEALING =================
+        function revealAnswer() {
+            clearInterval(state.timerInt);
+            document.getElementById('judge-ans').innerText = state.activeQ.a;
+            document.getElementById('judge-pts').innerText = state.activeQ.pts;
+            document.getElementById('modal-judge').classList.add('active');
+        }
+
+        function skipQuestion() {
+            clearInterval(state.timerInt);
+            document.getElementById('q-panel').classList.remove('open');
+            nextTurn();
+        }
+
+        function judgeAnswer(correct) {
+            const team = state.teams[state.turnIdx];
+            
+            if(correct) {
+                team.score += state.activeQ.pts;
+                sfx.correct();
+                document.getElementById('modal-judge').classList.remove('active');
+                nextTurn();
+            } else {
+                if(state.hardMode) team.score -= state.activeQ.pts;
+                sfx.wrong();
+                document.getElementById('modal-judge').classList.remove('active');
+                
+                const stealDiv = document.getElementById('steal-options');
+                stealDiv.innerHTML = '';
+                state.teams.forEach((t, i) => {
+                    if(i !== state.turnIdx) {
+                        stealDiv.innerHTML += `<button style="border-color: ${t.color}; color: ${t.color};" onclick="resolveSteal(${i})">Steal: ${escapeHTML(t.name)}</button>`;
+                    }
+                });
+                document.getElementById('modal-steal').classList.add('active');
+            }
+        }
+
+        function resolveSteal(teamIdx) {
+            if(teamIdx !== null) {
+                state.teams[teamIdx].score += state.activeQ.pts;
+                sfx.correct();
+            }
+            document.getElementById('modal-steal').classList.remove('active');
+            nextTurn();
+        }
+
+        function nextTurn() {
+            document.getElementById('q-panel').classList.remove('open');
+            state.turnIdx = (state.turnIdx + 1) % state.teams.length;
+            state.qCount++;
+            updateScoreboard();
+            nav('screen-board');
+            if(state.qCount >= 25) {
+                setTimeout(showLeaderboard, 1000);
+            }
+        }
+
+        // ================= SCOREBOARD & OVERRIDES =================
+        function updateScoreboard() {
+            applyTeamTheme(state.teams[state.turnIdx]);
+            const sb = document.getElementById('scoreboard');
+            sb.innerHTML = '';
+            state.teams.forEach((t, i) => {
+                sb.innerHTML += `
+                    <div class="team-card ${i === state.turnIdx ? 'active' : ''}" style="--team-color: ${t.color}">
+                        <div class="team-name">${escapeHTML(t.name)}</div>
+                        <div class="team-score">${t.score}</div>
+                    </div>`;
+            });
+        }
+
+        function overrideScores() {
+            const div = document.getElementById('override-inputs');
+            div.innerHTML = '';
+            state.teams.forEach((t, i) => {
+                div.innerHTML += `<div style="margin-bottom: 10px;">${t.name}: <input type="number" id="scr-${i}" value="${t.score}"></div>`;
+            });
+            document.getElementById('modal-override').classList.add('active');
+        }
+
+        function saveOverride() {
+            state.teams.forEach((t, i) => t.score = parseInt(document.getElementById(`scr-${i}`).value));
+            closeModal('modal-override');
+            updateScoreboard();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        // ================= LEADERBOARD =================
+        function showLeaderboard() {
+            const container = document.getElementById('leaderboard-container');
+            container.innerHTML = '';
+            
+            const sortedTeams = [...state.teams].sort((a,b) => b.score - a.score);
+            
+            sortedTeams.forEach((t, i) => {
+                const isWinner = i === 0;
+                container.innerHTML += `
+                    <div class="rank-row ${isWinner ? 'rank-1' : ''}" style="--team-color: ${t.color}">
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <div class="rank-pos">#${i + 1}</div>
+                            <div class="rank-name">${escapeHTML(t.name)}</div>
+                        </div>
+                        <div class="rank-score">${t.score}</div>
+                    </div>`;
+            });
+            
+            document.getElementById('teacher-hud').style.display = 'none';
+            nav('screen-leaderboard');
+            
+            if(soundEnabled) {
+                setTimeout(() => playTone(523.25, 'sine', 0.2, 0.1), 0);
+                setTimeout(() => playTone(659.25, 'sine', 0.2, 0.1), 200);
+                setTimeout(() => playTone(783.99, 'sine', 0.4, 0.1), 400);
+                setTimeout(() => playTone(1046.50, 'sine', 0.8, 0.15), 600);
+            }
+        }
+
+        function playAgainSameTeams() {
+            state.teams.forEach(t => t.score = 0);
+            state.turnIdx = 0;
+            state.qCount = 0;
+            state.activeQ = null;
+            state.activeTile = null;
+            clearInterval(state.timerInt);
+            buildBoard();
+        }
+    </script>
+    <script src="nova-polish.js"></script>
+    <script src="nova-core.js"></script>
+</body>
+</html>
